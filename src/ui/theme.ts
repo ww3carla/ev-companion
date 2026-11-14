@@ -1,0 +1,78 @@
+import { StyleSheet } from 'react-native';
+export const colors = {
+  background: '#0A1010',
+  surface: '#141E1E',
+  elevated: '#1D2B29',
+  accent: '#B7F76B',
+  text: '#F1F6EF',
+  muted: '#9AACA6',
+  border: '#2B3C36',
+  danger: '#FF9993',
+};
+export const spacing = { small: 8, medium: 16, large: 24, section: 32 };
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    padding: spacing.large,
+    gap: 18,
+    paddingBottom: 44,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  title: {
+    color: colors.text,
+    fontSize: 32,
+    fontWeight: '700',
+    letterSpacing: -1,
+  },
+  heading: { color: colors.text, fontSize: 20, fontWeight: '600' },
+  text: { color: colors.text, fontSize: 16, lineHeight: 24 },
+  muted: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  eyebrow: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 2,
+  },
+  card: {
+    padding: 20,
+    gap: 12,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+  },
+  button: {
+    minHeight: 50,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondary: {
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  input: {
+    backgroundColor: colors.surface,
+    color: colors.text,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 15,
+    fontSize: 17,
+    minHeight: 52,
+  },
+  error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
+  metric: { color: colors.text, fontSize: 28, fontWeight: '600' },
+});
