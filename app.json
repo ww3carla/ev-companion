@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "EV Companion",
+    "slug": "ev-companion",
+    "scheme": "evcompanion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "plugins": ["expo-router", "expo-sqlite", "expo-document-picker"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.evcompanion.app" }
+  }
+}
