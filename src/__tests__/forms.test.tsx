@@ -18,7 +18,8 @@ beforeEach(() => jest.clearAllMocks());
 test('setup rejects missing values then saves a valid comma-decimal profile', async () => {
   const replace = jest.fn().mockResolvedValue(undefined);
   mockedApp.mockReturnValue({
-    data: { vehicle: null, battery: null, sessions: [] },
+    vehicle: null,
+    battery: null,
     demo: false,
     mutate: (fn: (r: unknown) => Promise<void>) => fn({ replace }),
   });
@@ -52,12 +53,14 @@ test('failed session save retains input and can be retried, including free charg
     .mockRejectedValueOnce(new Error('Storage unavailable'))
     .mockResolvedValueOnce(undefined);
   mockedApp.mockReturnValue({
-    data: demoData(),
+    ...demoData(),
     demo: false,
+    revision: 0,
+    query: (fn: (r: unknown) => Promise<unknown>) => fn({}),
     mutate: (fn: (r: unknown) => Promise<void>) => fn({ saveSession }),
   });
   const ui = render(<SessionScreen />);
-  fireEvent.changeText(ui.getByLabelText('Energy added (kWh)'), '12,5');
+  fireEvent.changeText(await ui.findByLabelText('Energy added (kWh)'), '12,5');
   fireEvent.changeText(ui.getByLabelText('Total cost (RON)'), '0');
   fireEvent.press(ui.getByText('Save session'));
   await waitFor(() => expect(ui.getByText('Storage unavailable')).toBeTruthy());

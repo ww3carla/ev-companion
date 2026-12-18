@@ -6,18 +6,23 @@ import {
   money,
   monthKey,
   rangeKm,
-  summarize,
+  toSummary,
 } from '../../domain/calculations';
+import { useRepositoryQuery } from '../../state/queries';
 import { Button, Card, Screen } from '../../ui/components';
 import { colors, styles } from '../../ui/theme';
 export function HomeScreen() {
-  const { data } = useApp();
-  const v = data.vehicle;
+  const { vehicle: v, battery } = useApp();
+  const { data } = useRepositoryQuery(
+    async (r) => ({
+      totals: await r.summarize(monthKey(new Date())),
+      last: await r.latestSession(),
+    }),
+    [],
+  );
   if (!v) return null;
-  const totals = summarize(data.sessions, monthKey(new Date()));
-  const last = [...data.sessions].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  )[0];
+  const totals = data?.totals ?? toSummary(0, 0, 0);
+  const last = data?.last;
   return (
     <Screen
       title={v.name || `${v.make} ${v.model}`}
@@ -26,7 +31,7 @@ export function HomeScreen() {
       <Card>
         <Text style={styles.eyebrow}>READY FOR THE EVERYDAY</Text>
         <Text style={[styles.metric, { fontSize: 64, color: colors.accent }]}>
-          {data.battery ? `${data.battery.percentage}%` : '—'}
+          {battery ? `${battery.percentage}%` : '—'}
         </Text>
         <View
           style={{ height: 8, backgroundColor: colors.border, borderRadius: 8 }}
@@ -35,19 +40,19 @@ export function HomeScreen() {
             style={{
               height: 8,
               borderRadius: 8,
-              width: `${data.battery?.percentage ?? 0}%`,
+              width: `${battery?.percentage ?? 0}%`,
               backgroundColor: colors.accent,
             }}
           />
         </View>
         <Text style={styles.heading}>
-          {data.battery
-            ? `≈ ${Math.round(rangeKm(v.capacityKwh, data.battery.percentage, v.consumption))} km estimated range`
+          {battery
+            ? `≈ ${Math.round(rangeKm(v.capacityKwh, battery.percentage, v.consumption))} km estimated range`
             : 'Add your current battery level'}
         </Text>
         <Text style={styles.muted}>
-          {data.battery
-            ? `Manually updated ${new Date(data.battery.updatedAt).toLocaleString('en-GB')}`
+          {battery
+            ? `Manually updated ${new Date(battery.updatedAt).toLocaleString('en-GB')}`
             : 'One quick update to see your estimated range.'}
         </Text>
         <Button
@@ -101,11 +106,11 @@ export function HomeScreen() {
             }
           />
         </Card>
-      ) : (
+      ) : data ? (
         <Text style={styles.muted}>
           No charges yet. Add your first session in Charging.
         </Text>
-      )}
+      ) : null}
     </Screen>
   );
 }

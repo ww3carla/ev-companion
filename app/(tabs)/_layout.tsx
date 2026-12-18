@@ -3,8 +3,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useApp } from '../../src/state/AppContext';
 import { colors } from '../../src/ui/theme';
 export default function TabLayout() {
-  const { data } = useApp();
-  if (!data.vehicle) return <Redirect href="/" />;
+  const { vehicle } = useApp();
+  if (!vehicle) return <Redirect href="/" />;
   return (
     <Tabs
       screenOptions={{

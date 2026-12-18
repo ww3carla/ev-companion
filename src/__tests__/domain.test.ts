@@ -9,8 +9,9 @@ import {
 import {
   estimateCharge,
   monthKey,
+  monthRange,
   rangeKm,
-  sixMonths,
+  recentMonths,
   summarize,
 } from '../domain/calculations';
 import { demoData, MemoryRepository } from '../data/repository';
@@ -37,8 +38,7 @@ describe('calculations and calendar', () => {
     expect(totals.average).toBe(0.5);
   });
   test('empty months and year boundaries', () => {
-    const months = sixMonths([], new Date(2026, 1, 4));
-    expect(months.map((m) => m.month)).toEqual([
+    expect(recentMonths(6, new Date(2026, 1, 4))).toEqual([
       '2025-09',
       '2025-10',
       '2025-11',
@@ -46,10 +46,22 @@ describe('calculations and calendar', () => {
       '2026-01',
       '2026-02',
     ]);
-    expect(months.every((m) => m.costBani === 0 && m.average === null)).toBe(
-      true,
-    );
+    expect(summarize([], '2026-02')).toEqual({
+      costBani: 0,
+      energyWh: 0,
+      count: 0,
+      average: null,
+    });
     expect(monthKey(new Date(2026, 8, 1, 0, 1))).toBe('2026-09');
+    const { start, end } = monthRange('2026-12');
+    expect(start).toBe(new Date(2026, 11, 1).getTime());
+    expect(end).toBe(new Date(2027, 0, 1).getTime());
+    const base = sample.sessions[0]!;
+    const edge = [
+      { ...base, id: 'last', date: new Date(end - 1).toISOString() },
+      { ...base, id: 'next', date: new Date(end).toISOString() },
+    ];
+    expect(summarize(edge, '2026-12').count).toBe(1);
   });
 });
 describe('validation', () => {

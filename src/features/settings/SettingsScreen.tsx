@@ -12,8 +12,9 @@ import {
 } from '../../ui/components';
 import { styles } from '../../ui/theme';
 import { exportBackup, pickBackup } from './backup';
+import { stressData } from '../../data/repository';
 export function SettingsScreen() {
-  const { data, demo, mutate, enterDemo, exitDemo } = useApp();
+  const { vehicle, demo, query, mutate, enterDemo, exitDemo } = useApp();
   const action = useAction();
   const [pending, setPending] = useState<BackupV1 | null>(null);
   const [notice, setNotice] = useState('');
@@ -61,11 +62,10 @@ export function SettingsScreen() {
     >
       <Card>
         <Text style={styles.heading}>
-          {data.vehicle?.make} {data.vehicle?.model}
+          {vehicle?.make} {vehicle?.model}
         </Text>
         <Text style={styles.muted}>
-          {data.vehicle?.capacityKwh} kWh usable · {data.vehicle?.consumption}{' '}
-          kWh/100 km
+          {vehicle?.capacityKwh} kWh usable · {vehicle?.consumption} kWh/100 km
         </Text>
         <Button
           title="Edit car profile"
@@ -84,7 +84,11 @@ export function SettingsScreen() {
           title="Export JSON"
           secondary
           disabled={demo || action.busy}
-          onPress={() => void action.run(() => exportBackup(data))}
+          onPress={() =>
+            void action.run(async () =>
+              exportBackup(await query((r) => r.read())),
+            )
+          }
         />
         <Button
           title="Import from Files"
@@ -145,6 +149,23 @@ export function SettingsScreen() {
             })
           }
         />
+        {__DEV__ && !demo && (
+          // Development builds only: checks list scrolling on a real phone
+          // without touching personal data.
+          <Button
+            title="Demo with 10,000 sessions (dev)"
+            secondary
+            disabled={action.busy}
+            onPress={() =>
+              void action.run(async () => {
+                setPending(null);
+                setNotice('');
+                await enterDemo(stressData(10_000));
+                router.replace('/');
+              })
+            }
+          />
+        )}
       </Card>
       <Text style={styles.muted}>
         RON · km · kWh · Dark appearance\nEV Companion 1.0 · Manual, offline

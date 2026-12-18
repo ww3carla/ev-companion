@@ -1,24 +1,21 @@
 import { ScrollView } from 'react-native';
-import { monthKey, monthLabel, sixMonths } from '../domain/calculations';
-import { ChargingSession } from '../domain/models';
+import { monthLabel, recentMonths } from '../domain/calculations';
+import { useRepositoryQuery } from '../state/queries';
 import { Button } from './components';
 export function MonthFilter({
-  sessions,
   value,
   onChange,
   all = false,
 }: {
-  sessions: ChargingSession[];
   value: string;
   onChange(value: string): void;
   all?: boolean;
 }) {
-  const months = [
-    ...new Set([
-      ...sixMonths([]).map((m) => m.month),
-      ...sessions.map((s) => monthKey(new Date(s.date))),
-    ]),
-  ]
+  const { data: withSessions = [] } = useRepositoryQuery(
+    (r) => r.sessionMonths(),
+    [],
+  );
+  const months = [...new Set([...recentMonths(), ...withSessions])]
     .sort()
     .reverse();
   return (

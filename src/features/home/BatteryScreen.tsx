@@ -10,10 +10,8 @@ import {
   useAction,
 } from '../../ui/components';
 export function BatteryScreen() {
-  const { data, mutate } = useApp();
-  const [percent, setPercent] = useState(
-    data.battery?.percentage.toString() ?? '',
-  );
+  const { battery, mutate } = useApp();
+  const [percent, setPercent] = useState(battery?.percentage.toString() ?? '');
   const action = useAction();
   return (
     <Screen

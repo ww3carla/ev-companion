@@ -1,5 +1,14 @@
 import { ChargingSession } from './models';
 
+export type Summary = {
+  costBani: number;
+  energyWh: number;
+  count: number;
+  /** RON per kWh, weighted by energy. Null when no energy was charged. */
+  average: number | null;
+};
+export type MonthSummary = Summary & { month: string };
+
 export const money = (bani: number) => `${(bani / 100).toFixed(2)} RON`;
 export const energy = (wh: number) => `${(wh / 1000).toFixed(2)} kWh`;
 export const rangeKm = (
@@ -24,23 +33,45 @@ export const monthLabel = (key: string) =>
     Number(key.slice(5)) - 1,
     1,
   ).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-export const summarize = (sessions: ChargingSession[], month?: string) => {
-  const selected = sessions.filter(
-    (s) => !month || monthKey(new Date(s.date)) === month,
-  );
-  const costBani = selected.reduce((sum, s) => sum + s.costBani, 0);
-  const energyWh = selected.reduce((sum, s) => sum + s.energyWh, 0);
+/**
+ * Epoch-millisecond bounds [start, end) of a local calendar month.
+ * Both repositories filter with these bounds, so SQL and memory agree on
+ * what "a month" means, including daylight saving changes.
+ */
+export const monthRange = (key: string) => {
+  const year = Number(key.slice(0, 4));
+  const month = Number(key.slice(5, 7)) - 1;
   return {
-    costBani,
-    energyWh,
-    count: selected.length,
-    average: energyWh ? (costBani * 10) / energyWh : null,
+    start: new Date(year, month, 1).getTime(),
+    end: new Date(year, month + 1, 1).getTime(),
   };
 };
-export const sixMonths = (sessions: ChargingSession[], now = new Date()) =>
-  Array.from({ length: 6 }, (_, i) => {
-    const month = monthKey(
-      new Date(now.getFullYear(), now.getMonth() - 5 + i, 1),
-    );
-    return { month, ...summarize(sessions, month) };
+/** Month keys ending with the current month, oldest first. */
+export const recentMonths = (count = 6, now = new Date()) =>
+  Array.from({ length: count }, (_, i) =>
+    monthKey(new Date(now.getFullYear(), now.getMonth() - count + 1 + i, 1)),
+  );
+// Bani / 100 = RON and Wh / 1000 = kWh, so RON/kWh = bani * 10 / Wh.
+export const toSummary = (
+  count: number,
+  costBani: number,
+  energyWh: number,
+): Summary => ({
+  costBani,
+  energyWh,
+  count,
+  average: energyWh ? (costBani * 10) / energyWh : null,
+});
+export const summarize = (sessions: ChargingSession[], month?: string) => {
+  const range = month ? monthRange(month) : null;
+  const selected = sessions.filter((s) => {
+    if (!range) return true;
+    const time = Date.parse(s.date);
+    return time >= range.start && time < range.end;
   });
+  return toSummary(
+    selected.length,
+    selected.reduce((sum, s) => sum + s.costBani, 0),
+    selected.reduce((sum, s) => sum + s.energyWh, 0),
+  );
+};

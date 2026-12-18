@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../state/AppContext';
+import { useRepositoryQuery } from '../../state/queries';
+import { ChargingSession } from '../../domain/models';
 import { localDateInput, parseSessionForm } from '../../domain/sessionForm';
 import { energy, money } from '../../domain/calculations';
 import {
@@ -9,14 +11,37 @@ import {
   Card,
   ErrorText,
   Field,
+  Loading,
   Screen,
   useAction,
 } from '../../ui/components';
 import { styles } from '../../ui/theme';
 export function SessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, mutate } = useApp();
-  const saved = data.sessions.find((s) => s.id === id);
+  const { data: saved, error } = useRepositoryQuery(
+    async (r) => (id ? r.getSession(id) : null),
+    [id],
+  );
+  if (error)
+    return (
+      <Screen title="Session unavailable">
+        <ErrorText message={error} />
+        <Button title="Back" onPress={() => router.back()} />
+      </Screen>
+    );
+  if (saved === undefined) return <Loading />;
+  return <SessionEditor id={id} saved={saved} />;
+}
+
+function SessionEditor({
+  id,
+  saved: found,
+}: {
+  id?: string;
+  saved: ChargingSession | null;
+}) {
+  const { mutate } = useApp();
+  const saved = found ?? undefined;
   const [editing, setEditing] = useState(!saved);
   const [form, setForm] = useState(() => ({
     id:

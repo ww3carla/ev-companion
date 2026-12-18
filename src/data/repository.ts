@@ -6,34 +6,119 @@ import {
   dataSchema,
   emptyData,
 } from '../domain/models';
+import {
+  MonthSummary,
+  Summary,
+  monthKey,
+  monthRange,
+  summarize,
+} from '../domain/calculations';
+
+export type Profile = Pick<AppData, 'vehicle' | 'battery'>;
+/** Position of the last session on a page. Sessions are ordered newest first. */
+export type SessionCursor = { dateMs: number; id: string };
+export type SessionQuery = {
+  /** Local month key (YYYY-MM). Omit for all time. */
+  month?: string;
+  limit: number;
+  after?: SessionCursor;
+};
+export type SessionPage = {
+  sessions: ChargingSession[];
+  next: SessionCursor | null;
+};
 
 export interface Repository {
+  /** Every record, validated. Meant for backups; screens use the queries below. */
   read(): Promise<AppData>;
+  readProfile(): Promise<Profile>;
+  getSession(id: string): Promise<ChargingSession | null>;
+  latestSession(): Promise<ChargingSession | null>;
+  listSessions(query: SessionQuery): Promise<SessionPage>;
+  summarize(month?: string): Promise<Summary>;
+  summarizeMonths(months: string[]): Promise<MonthSummary[]>;
+  /** Local months that contain at least one session, newest first. */
+  sessionMonths(): Promise<string[]>;
   saveVehicle(vehicle: VehicleProfile): Promise<void>;
   saveBattery(battery: BatteryReading): Promise<void>;
   saveSession(session: ChargingSession): Promise<void>;
   deleteSession(id: string): Promise<void>;
   replace(data: AppData): Promise<void>;
 }
+
+export const cursorOf = (session: ChargingSession): SessionCursor => ({
+  dateMs: Date.parse(session.date),
+  id: session.id,
+});
+// Same ordering as SQL `ORDER BY date_ms DESC, id DESC` for ASCII ids.
+const compareNewestFirst = (a: SessionCursor, b: SessionCursor) =>
+  b.dateMs - a.dateMs || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+
 export class MemoryRepository implements Repository {
-  private data: AppData;
+  private data: AppData = emptyData();
+  private ordered: { key: SessionCursor; session: ChargingSession }[] = [];
   constructor(initial = emptyData()) {
-    this.data = dataSchema.parse(initial);
+    this.store(initial);
+  }
+  private store(data: AppData) {
+    const valid = dataSchema.parse(data);
+    this.data = valid;
+    this.ordered = valid.sessions
+      .map((session) => ({ key: cursorOf(session), session }))
+      .sort((a, b) => compareNewestFirst(a.key, b.key));
   }
   async read() {
     return dataSchema.parse(this.data);
   }
+  async readProfile() {
+    return { vehicle: this.data.vehicle, battery: this.data.battery };
+  }
+  async getSession(id: string) {
+    const found = this.data.sessions.find((s) => s.id === id);
+    return found ? { ...found } : null;
+  }
+  async latestSession() {
+    return (await this.listSessions({ limit: 1 })).sessions[0] ?? null;
+  }
+  async listSessions({ month, limit, after }: SessionQuery) {
+    const range = month ? monthRange(month) : null;
+    const matches = this.ordered.filter(
+      ({ key }) =>
+        (!range || (key.dateMs >= range.start && key.dateMs < range.end)) &&
+        (!after || compareNewestFirst(after, key) > 0),
+    );
+    const page = matches.slice(0, limit).map(({ session }) => ({ ...session }));
+    const last = page[page.length - 1];
+    return {
+      sessions: page,
+      next: matches.length > limit && last ? cursorOf(last) : null,
+    };
+  }
+  async summarize(month?: string) {
+    return summarize(this.data.sessions, month);
+  }
+  async summarizeMonths(months: string[]) {
+    return months.map((month) => ({
+      month,
+      ...summarize(this.data.sessions, month),
+    }));
+  }
+  async sessionMonths() {
+    return [
+      ...new Set(this.ordered.map(({ key }) => monthKey(new Date(key.dateMs)))),
+    ];
+  }
   async replace(data: AppData) {
-    this.data = dataSchema.parse(data);
+    this.store(data);
   }
   async saveVehicle(vehicle: VehicleProfile) {
-    await this.replace({ ...this.data, vehicle });
+    this.store({ ...this.data, vehicle });
   }
   async saveBattery(battery: BatteryReading) {
-    await this.replace({ ...this.data, battery });
+    this.store({ ...this.data, battery });
   }
   async saveSession(session: ChargingSession) {
-    await this.replace({
+    this.store({
       ...this.data,
       sessions: [
         ...this.data.sessions.filter((s) => s.id !== session.id),
@@ -42,21 +127,29 @@ export class MemoryRepository implements Repository {
     });
   }
   async deleteSession(id: string) {
-    await this.replace({
+    this.store({
       ...this.data,
       sessions: this.data.sessions.filter((s) => s.id !== id),
     });
   }
 }
+
+const demoVehicle: VehicleProfile = {
+  make: 'Hyundai',
+  model: 'IONIQ 5',
+  name: 'The daily escape',
+  capacityKwh: 77.4,
+  consumption: 16.8,
+};
+const locations = [
+  ['Home', 'Home garage'],
+  ['Public', 'City charging'],
+  ['Work', 'Office parking'],
+] as const;
+
 export function demoData(now = new Date()): AppData {
   return {
-    vehicle: {
-      make: 'Hyundai',
-      model: 'IONIQ 5',
-      name: 'The daily escape',
-      capacityKwh: 77.4,
-      consumption: 16.8,
-    },
+    vehicle: demoVehicle,
     battery: { percentage: 72, updatedAt: now.toISOString() },
     sessions: Array.from({ length: 18 }, (_, i) => ({
       id: `demo-${i}`,
@@ -64,13 +157,40 @@ export function demoData(now = new Date()): AppData {
         now.getFullYear(),
         now.getMonth() - Math.floor(i / 3),
         Math.max(1, Math.min(now.getDate() - 1, 5 + (i % 3) * 8)),
-      ),
-      locationType: (['Home', 'Public', 'Work'] as const)[i % 3]!,
-      locationName: ['Home garage', 'City charging', 'Office parking'][i % 3],
+      ).toISOString(),
+      locationType: locations[i % 3]![0],
+      locationName: locations[i % 3]![1],
       energyWh: 18000 + i * 700,
       costBani: i % 3 === 2 ? 0 : 2100 + i * 170,
       before: 25,
       after: 65,
-    })).map((s) => ({ ...s, date: s.date.toISOString() })),
+    })),
+  };
+}
+
+/**
+ * A large, deterministic history for performance checks: `count` sessions
+ * spread evenly over the `months` before `now`.
+ */
+export function stressData(
+  count: number,
+  now = new Date(),
+  months = 36,
+): AppData {
+  const end = now.getTime() - 60_000;
+  const span = new Date(now).setMonth(now.getMonth() - months) - end;
+  return {
+    vehicle: demoVehicle,
+    battery: { percentage: 72, updatedAt: now.toISOString() },
+    sessions: Array.from({ length: count }, (_, i) => ({
+      id: `stress-${String(i).padStart(6, '0')}`,
+      date: new Date(end + Math.round((span * i) / count)).toISOString(),
+      locationType: locations[i % 3]![0],
+      locationName: locations[i % 3]![1],
+      energyWh: 8000 + ((i * 7919) % 50000),
+      costBani: i % 3 === 0 ? 0 : 900 + ((i * 104729) % 9000),
+      before: 20 + (i % 30),
+      after: 70 + (i % 30),
+    })),
   };
 }

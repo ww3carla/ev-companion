@@ -1,30 +1,37 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { useApp } from '../../state/AppContext';
+import { useRepositoryQuery } from '../../state/queries';
 import {
   energy,
   money,
   monthKey,
   monthLabel,
-  sixMonths,
-  summarize,
+  recentMonths,
+  toSummary,
 } from '../../domain/calculations';
 import { Card, Screen } from '../../ui/components';
 import { MonthFilter } from '../../ui/MonthFilter';
 import { colors, styles } from '../../ui/theme';
 export function InsightsScreen() {
-  const { data } = useApp();
   const [month, setMonth] = useState(monthKey(new Date()));
-  const totals = summarize(data.sessions, month);
-  const chart = sixMonths(data.sessions);
+  const months = useMemo(() => recentMonths(6), []);
+  const { data } = useRepositoryQuery(
+    async (r) => ({
+      totals: await r.summarize(month),
+      chart: await r.summarizeMonths(months),
+    }),
+    [month, months],
+  );
+  const totals = data?.totals ?? toSummary(0, 0, 0);
+  const chart = data?.chart ?? [];
   const max = Math.max(1, ...chart.map((m) => m.costBani));
   return (
     <Screen
       title="A clearer picture"
       subtitle="Small habits. Measurable costs."
     >
-      <MonthFilter sessions={data.sessions} value={month} onChange={setMonth} />
-      {!totals.count && (
+      <MonthFilter value={month} onChange={setMonth} />
+      {data && !totals.count && (
         <Text style={styles.muted}>
           No sessions for this month. Add a charge to start seeing your
           patterns.

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
+  FlatListProps,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +17,43 @@ import { ZodError } from 'zod';
 import { useApp } from '../state/AppContext';
 import { colors, styles } from './theme';
 
+function ScreenHeader({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
+  const { demo } = useApp();
+  return (
+    <>
+      <View style={styles.row}>
+        <Text style={styles.eyebrow}>EV COMPANION</Text>
+        {demo && (
+          <Text
+            accessibilityLabel="Demo mode active"
+            style={[
+              styles.eyebrow,
+              {
+                backgroundColor: colors.elevated,
+                padding: 8,
+                borderRadius: 8,
+              },
+            ]}
+          >
+            DEMO
+          </Text>
+        )}
+      </View>
+      <View style={{ gap: 6 }}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        {subtitle && <Text style={styles.muted}>{subtitle}</Text>}
+      </View>
+    </>
+  );
+}
 export function Screen({
   title,
   subtitle,
@@ -24,7 +63,6 @@ export function Screen({
   subtitle?: string;
   children: React.ReactNode;
 }) {
-  const { demo } = useApp();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <KeyboardAvoidingView
@@ -35,33 +73,39 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          <View style={styles.row}>
-            <Text style={styles.eyebrow}>EV COMPANION</Text>
-            {demo && (
-              <Text
-                accessibilityLabel="Demo mode active"
-                style={[
-                  styles.eyebrow,
-                  {
-                    backgroundColor: colors.elevated,
-                    padding: 8,
-                    borderRadius: 8,
-                  },
-                ]}
-              >
-                DEMO
-              </Text>
-            )}
-          </View>
-          <View style={{ gap: 6 }}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            {subtitle && <Text style={styles.muted}>{subtitle}</Text>}
-          </View>
+          <ScreenHeader title={title} subtitle={subtitle} />
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+/**
+ * A screen whose body is a virtualized list: only rows near the viewport are
+ * rendered, so long histories stay fast. Never nest it inside `Screen`.
+ */
+export function ListScreen<T>({
+  title,
+  subtitle,
+  header,
+  ...list
+}: Omit<FlatListProps<T>, 'ListHeaderComponent' | 'contentContainerStyle'> & {
+  title: string;
+  subtitle?: string;
+  header?: React.ReactNode;
+}) {
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+      <FlatList
+        {...list}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={{ gap: 18 }}>
+            <ScreenHeader title={title} subtitle={subtitle} />
+            {header}
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }

@@ -10,8 +10,7 @@ import {
   useAction,
 } from '../../ui/components';
 export function ProfileScreen() {
-  const { data, mutate } = useApp();
-  const vehicle = data.vehicle;
+  const { vehicle, mutate } = useApp();
   const [make, setMake] = useState(vehicle?.make ?? '');
   const [model, setModel] = useState(vehicle?.model ?? '');
   const [name, setName] = useState(vehicle?.name ?? '');
@@ -41,7 +40,11 @@ export function ProfileScreen() {
           : null;
       await mutate(async (repo) => {
         if (!vehicle)
-          await repo.replace({ ...data, vehicle: profile, battery: reading });
+          await repo.replace({
+            vehicle: profile,
+            battery: reading,
+            sessions: [],
+          });
         else await repo.saveVehicle(profile);
       });
       router.replace('/(tabs)');

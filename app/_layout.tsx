@@ -5,7 +5,7 @@ import { AppProvider, useApp } from '../src/state/AppContext';
 import { Button, Loading } from '../src/ui/components';
 import { colors, styles } from '../src/ui/theme';
 function Navigation() {
-  const { data, loading, error, retry } = useApp();
+  const { vehicle, loading, error, retry } = useApp();
   if (loading) return <Loading />;
   if (error)
     return (
@@ -28,7 +28,7 @@ function Navigation() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="profile" />
-      <Stack.Protected guard={data.vehicle !== null}>
+      <Stack.Protected guard={vehicle !== null}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="battery" />
         <Stack.Screen name="calculator" />
