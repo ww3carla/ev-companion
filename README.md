@@ -34,17 +34,18 @@ src/features/         Ecrane grupate pe profile, home, charging, insights, setti
 src/ui/               Componente comune și token-uri vizuale
 src/domain/           Modele Zod, formule, agregări, conversii și validare formulare
 src/data/             Contract Repository, SQLite persistent și demo în memorie
-src/state/            Context pentru repository-ul activ, date și modul demo
-src/__tests__/        Teste de domeniu și componente
+src/state/            Context (repository activ, profil, mod demo) și hook-uri de interogare
+src/__tests__/        Teste de domeniu, componente și SQL real
+src/__benchmarks__/   Măsurători pentru repository (`npm.cmd run bench`)
 ```
 
-O rută exportă ecranul funcționalității. Ecranul citește datele prin `useApp()` și salvează prin `mutate(repository => ...)`. Repository-ul ascunde SQLite. Contextul recitește datele după salvare, actualizând toate taburile. Formularele păstrează valorile local, inclusiv dacă salvarea eșuează, și afișează eroarea pentru reîncercare.
+O rută exportă ecranul funcționalității. Contextul ține în memorie doar profilul mașinii și bateria. Ecranele cer exact ce afișează prin `useRepositoryQuery(repository => ...)`, de exemplu totalurile lunii sau o pagină de istoric, și salvează prin `mutate(repository => ...)`. Repository-ul ascunde SQLite. După fiecare salvare contextul crește un număr de revizie, iar interogările ecranelor deschise rulează din nou. Formularele păstrează valorile local, inclusiv dacă salvarea eșuează, și afișează eroarea pentru reîncercare.
 
 Schemele Zod sunt sursa tipurilor TypeScript și sunt reutilizate în formulare, repository și import. Datele sunt validate integral înainte de restaurare. Costurile sunt numere întregi în bani, energia în Wh. Conversia textului zecimal rotunjește direct la aceste unități, evitând eroarea binară pentru valori precum `1.005` RON. Capacitatea și consumul sunt în kWh, respectiv kWh/100 km. Punctul și virgula sunt acceptate în formulare.
 
 Data încărcării se introduce în format local `YYYY-MM-DD HH:mm`; se verifică inclusiv zilele calendaristice invalide, apoi se salvează ISO. Statisticile delimitează lunile în fusul local al telefonului. Media este cost total / energie totală; încărcările gratuite contribuie la energia totală. Bateria curentă este o înregistrare separată, niciodată dedusă din istoric.
 
-SQLite folosește WAL și migrarea inițială versionată cu `PRAGMA user_version = 1`. O versiune de bază mai nouă este refuzată fără ștergere. Restaurarea și ștergerea completă se fac într-o tranzacție exclusivă. Migrațiile viitoare trebuie adăugate incremental. Schema backup-ului este `{ version: 1, exportedAt, data: { vehicle, battery, sessions } }`; duplicatele de ID și datele invalide sunt respinse. Importul are limită de 20 MB și 50.000 de sesiuni. Exporturile JSON conțin datele introduse de utilizator și nu sunt criptate.
+SQLite folosește WAL și migrări numerotate, aplicate pe rând, fiecare într-o tranzacție exclusivă împreună cu `PRAGMA user_version`. Versiunea 1 (aplicația 1.0) păstra fiecare înregistrare ca document JSON. Versiunea 2 trece pe coloane reale (`vehicle_profile`, `battery_reading`, `charging_sessions`), cu constrângeri `CHECK` și un index pe `(date_ms, id)`. Migrarea citește și validează integral datele vechi înainte să modifice ceva; un rând invalid oprește migrarea și lasă baza 1.0 neatinsă. O bază de date mai nouă decât aplicația este refuzată fără ștergere. Restaurarea și ștergerea completă se fac într-o tranzacție exclusivă, cu o singură instrucțiune pregătită pentru toate sesiunile. O migrare publicată nu se modifică; schimbările viitoare se adaugă ca migrare nouă. Schema backup-ului este `{ version: 1, exportedAt, data: { vehicle, battery, sessions } }`; duplicatele de ID și datele invalide sunt respinse. Importul are limită de 20 MB și 50.000 de sesiuni. Exporturile JSON conțin datele introduse de utilizator și nu sunt criptate.
 
 ## Verificări
 
@@ -52,14 +53,34 @@ SQLite folosește WAL și migrarea inițială versionată cu `PRAGMA user_versio
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd test
+npm.cmd run bench
 npx.cmd expo install --check
 npx.cmd expo export --platform ios
 npm.cmd run format
 ```
 
-Testele acoperă formule, rezultat zero, rotunjiri, medie ponderată, luni fără date, date calendaristice invalide, încărcări viitoare, backup-uri valide/invalide, izolarea demo-ului, configurarea mașinii și reîncercarea unei salvări eșuate. Testul repository-ului rulează SQL real prin `node:sqlite`, cu un adaptor pentru interfața Expo: verifică migrarea, CRUD, redeschiderea și rollback-ul la o eroare de scriere. Acest test necesită Node 22.13+ și nu înlocuiește verificarea SQLite nativă pe iPhone. Exportul iOS verifică bundle-ul JavaScript/Hermes; nu echivalează cu rularea pe telefon.
+Testele acoperă formule, rezultat zero, rotunjiri, medie ponderată, luni fără date, date calendaristice invalide, încărcări viitoare, backup-uri valide/invalide, izolarea demo-ului, configurarea mașinii și reîncercarea unei salvări eșuate. Testul repository-ului rulează SQL real prin `node:sqlite`, cu un adaptor pentru interfața Expo: verifică migrarea 1.0 → 2 cu date reale, oprirea migrării la un rând invalid, refuzul unei baze mai noi, CRUD, redeschiderea și rollback-ul la o eroare de scriere. Pe 500 de sesiuni, fiecare interogare SQL trebuie să dea același rezultat ca repository-ul din memorie, iar paginile trebuie să acopere fiecare sesiune exact o dată, inclusiv sesiuni cu aceeași oră. Acest test necesită Node 22.13+ și nu înlocuiește verificarea SQLite nativă pe iPhone. Exportul iOS verifică bundle-ul JavaScript/Hermes; nu echivalează cu rularea pe telefon.
 
 La 8 octombrie 2026, `npm audit` raporta 65 de probleme în arborele de dependențe (16 moderate, 49 high), inclusiv dependințe tranzitive Expo/Metro/Jest. `npm audit fix` nu le-a eliminat; remedierea forțată propunea schimbări incompatibile de SDK/React Native/Jest. Nu s-a folosit `--force`. Reanalizează raportul înainte de distribuție și actualizează coordonat SDK-ul când există o versiune stabilă compatibilă. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
+
+## Performanță
+
+Înainte, fiecare salvare recitea toate sesiunile, iar ecranele calculau totalurile și sortau istoricul în JavaScript. Lista din Charging randa toate cardurile deodată într-un `ScrollView`. Acum:
+
+- totalurile lunare și graficul pe șase luni sunt calculate în SQL, cu un interval de milisecunde pentru fiecare lună locală, ca să folosească indexul;
+- istoricul se încarcă în pagini de 30, cu paginare keyset (`(date_ms, id) < (?, ?)`), nu cu `OFFSET`, deci pagina 100 costă cât pagina 1;
+- lista folosește `FlatList`, care randează doar rândurile din apropierea ecranului;
+- filtrul de luni sare din lună în lună prin index, fără să citească toate rândurile.
+
+`npm.cmd run bench` compară cele două variante pe aceleași date. Valorile de mai jos sunt medianele a 9 rulări pe un PC Windows, cu SQLite din Node, în memorie. Arată diferența de muncă, nu timpii de pe iPhone. Coloana „Înainte” reproduce fluxul vechi peste schema nouă.
+
+| Sesiuni | Import complet | Înainte: citire totală + JS | Acum: interogări SQL |
+| ------: | -------------: | --------------------------: | -------------------: |
+|   1.000 |        ≈ 35 ms |                     ≈ 20 ms |               < 1 ms |
+|  10.000 |   ≈ 220–260 ms |                    ≈ 200 ms |             ≈ 1–2 ms |
+|  50.000 |        ≈ 1,2 s |                 ≈ 0,9–1,1 s |               ≈ 3 ms |
+
+Timpii pe iPhone și fluiditatea derulării nu au fost măsurate încă (vezi pasul 9 de mai jos).
 
 ## Acceptanță pe iPhone — de efectuat
 
@@ -71,6 +92,8 @@ La 8 octombrie 2026, `npm audit` raporta 65 de probleme în arborele de dependen
 6. Intră în demo, modifică datele, ieși și confirmă datele personale. Reintră și verifică resetarea demo-ului.
 7. După încărcarea aplicației, activează modul avion și încearcă toate fluxurile locale. Expo Go are nevoie de server pentru încărcarea inițială a bundle-ului în dezvoltare.
 8. Verifică tastatura, scroll-ul pe ecrane mici, VoiceOver, texte mărite și share sheet. Testează ștergerea datelor doar după export.
+9. În Settings, apasă „Demo with 10,000 sessions (dev)” (doar în dezvoltare). Derulează istoricul pe „All time” până jos și schimbă lunile; notează dacă apar sacadări. Ieși din demo și verifică datele personale.
+10. Pe un telefon care are deja date din versiunea 1.0, pornește noua versiune: datele trebuie să rămână identice după migrare. Exportă un backup înainte.
 
 ## Demonstrație de portofoliu (2 minute)
 
