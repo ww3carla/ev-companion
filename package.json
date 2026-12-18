@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest --runInBand",
+    "bench": "jest --runInBand --testMatch \"**/__benchmarks__/**/*.bench.ts\"",
     "format": "prettier --write app src README.md AGENTS.md"
   },
   "keywords": [],
