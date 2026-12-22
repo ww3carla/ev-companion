@@ -1,5 +1,7 @@
 # EV Companion
 
+[![CI](https://github.com/ww3carla/ev-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/ww3carla/ev-companion/actions/workflows/ci.yml)
+
 Aplicație mobilă de portofoliu pentru urmărirea manuală a încărcărilor unei mașini electrice. Expo SDK 57, React Native, TypeScript strict și Expo Router. Interfață în engleză, temă închisă, accent verde electric. Datele personale rămân local în SQLite.
 
 ## Pornire pe Windows și iPhone
@@ -37,6 +39,8 @@ src/domain/           Modele Zod, formule, agregări, conversii și validare for
 src/data/             Contract Repository, SQLite persistent și demo în memorie
 src/state/            Context (repository activ, profil, mod demo) și hook-uri de interogare
 src/__tests__/        Teste de domeniu, componente și SQL real
+.maestro/             Fluxuri E2E Maestro
+.github/workflows/    CI la fiecare push și E2E la cerere
 src/__benchmarks__/   Măsurători pentru repository (`npm.cmd run bench`)
 ```
 
@@ -61,6 +65,15 @@ npm.cmd run format
 ```
 
 Testele planificatorului acoperă tarif unic, interval peste miezul nopții, încărcări mai lungi decât intervalul ieftin, plecare în interiorul intervalului, timp insuficient și conversia exactă a prețurilor. Testele acoperă și formule, rezultat zero, rotunjiri, medie ponderată, luni fără date, date calendaristice invalide, încărcări viitoare, backup-uri valide/invalide, izolarea demo-ului, configurarea mașinii și reîncercarea unei salvări eșuate. Testul repository-ului rulează SQL real prin `node:sqlite`, cu un adaptor pentru interfața Expo: verifică migrarea 1.0 → 2 cu date reale, oprirea migrării la un rând invalid, refuzul unei baze mai noi, CRUD, redeschiderea și rollback-ul la o eroare de scriere. Pe 500 de sesiuni, fiecare interogare SQL trebuie să dea același rezultat ca repository-ul din memorie, iar paginile trebuie să acopere fiecare sesiune exact o dată, inclusiv sesiuni cu aceeași oră. Acest test necesită Node 22.13+ și nu înlocuiește verificarea SQLite nativă pe iPhone. Exportul iOS verifică bundle-ul JavaScript/Hermes; nu echivalează cu rularea pe telefon.
+
+La fiecare push pe `main` și la fiecare pull request, GitHub Actions rulează Prettier, typecheck, lint, Jest și exportul bundle-ului iOS.
+
+Workflow-ul „E2E (Android)” se pornește manual din tabul Actions. Generează proiectul Android, construiește un APK release, pornește un emulator și rulează fluxurile Maestro:
+
+- `add-charge.yaml`: configurează mașina, adaugă o încărcare, repornește aplicația și verifică datele din SQLite nativ;
+- `planner-demo.yaml`: verifică planificatorul, mesajul pentru o țintă invalidă și faptul că demo-ul nu lasă date după repornire.
+
+E2E rulează doar pe Android și nu înlocuiește verificările pe iPhone.
 
 La 8 octombrie 2026, `npm audit` raporta 65 de probleme în arborele de dependențe (16 moderate, 49 high), inclusiv dependințe tranzitive Expo/Metro/Jest. `npm audit fix` nu le-a eliminat; remedierea forțată propunea schimbări incompatibile de SDK/React Native/Jest. Nu s-a folosit `--force`. Reanalizează raportul înainte de distribuție și actualizează coordonat SDK-ul când există o versiune stabilă compatibilă. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
 
