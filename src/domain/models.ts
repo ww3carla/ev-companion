@@ -47,10 +47,26 @@ export const sessionSchema = z
       path: ['after'],
     },
   );
+const minuteOfDay = z.number().int().min(0).max(1439);
+// Electricity prices are integer bani per MWh: 4 decimals of RON/kWh, exact.
+const baniPerMwh = z.number().int().nonnegative().max(100_000_000);
+export const preferencesSchema = z.object({
+  chargerKw: positive.max(400),
+  standardBaniPerMwh: baniPerMwh,
+  offPeak: z
+    .object({ start: minuteOfDay, end: minuteOfDay, baniPerMwh })
+    .refine((p) => p.start !== p.end, {
+      message: 'Off-peak start and end must differ',
+      path: ['end'],
+    })
+    .nullable(),
+});
 export const dataSchema = z
   .object({
     vehicle: vehicleSchema.nullable(),
     battery: batterySchema.nullable(),
+    // Backups from 1.0 have no preferences.
+    preferences: preferencesSchema.nullable().default(null),
     sessions: z.array(sessionSchema).max(50000),
   })
   .refine(
@@ -64,8 +80,10 @@ export const dataSchema = z
       (data.battery === null && data.sessions.length === 0),
     'Vehicle is required for saved data',
   );
+export const BACKUP_VERSION = 2;
 export const backupSchema = z.object({
-  version: z.literal(1),
+  // 2 adds charging preferences; 1.0 backups (version 1) still import.
+  version: z.union([z.literal(1), z.literal(BACKUP_VERSION)]),
   exportedAt: timestamp,
   data: dataSchema,
 });
@@ -82,10 +100,12 @@ export const calculatorSchema = z
 export type VehicleProfile = z.infer<typeof vehicleSchema>;
 export type BatteryReading = z.infer<typeof batterySchema>;
 export type ChargingSession = z.infer<typeof sessionSchema>;
+export type ChargingPreferences = z.infer<typeof preferencesSchema>;
 export type AppData = z.infer<typeof dataSchema>;
-export type BackupV1 = z.infer<typeof backupSchema>;
+export type Backup = z.infer<typeof backupSchema>;
 export const emptyData = (): AppData => ({
   vehicle: null,
   battery: null,
+  preferences: null,
   sessions: [],
 });

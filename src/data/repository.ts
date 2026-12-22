@@ -1,6 +1,7 @@
 import {
   AppData,
   BatteryReading,
+  ChargingPreferences,
   ChargingSession,
   VehicleProfile,
   dataSchema,
@@ -14,7 +15,7 @@ import {
   summarize,
 } from '../domain/calculations';
 
-export type Profile = Pick<AppData, 'vehicle' | 'battery'>;
+export type Profile = Pick<AppData, 'vehicle' | 'battery' | 'preferences'>;
 /** Position of the last session on a page. Sessions are ordered newest first. */
 export type SessionCursor = { dateMs: number; id: string };
 export type SessionQuery = {
@@ -41,6 +42,7 @@ export interface Repository {
   sessionMonths(): Promise<string[]>;
   saveVehicle(vehicle: VehicleProfile): Promise<void>;
   saveBattery(battery: BatteryReading): Promise<void>;
+  savePreferences(preferences: ChargingPreferences): Promise<void>;
   saveSession(session: ChargingSession): Promise<void>;
   deleteSession(id: string): Promise<void>;
   replace(data: AppData): Promise<void>;
@@ -71,7 +73,8 @@ export class MemoryRepository implements Repository {
     return dataSchema.parse(this.data);
   }
   async readProfile() {
-    return { vehicle: this.data.vehicle, battery: this.data.battery };
+    const { vehicle, battery, preferences } = this.data;
+    return { vehicle, battery, preferences };
   }
   async getSession(id: string) {
     const found = this.data.sessions.find((s) => s.id === id);
@@ -117,6 +120,9 @@ export class MemoryRepository implements Repository {
   async saveBattery(battery: BatteryReading) {
     this.store({ ...this.data, battery });
   }
+  async savePreferences(preferences: ChargingPreferences) {
+    this.store({ ...this.data, preferences });
+  }
   async saveSession(session: ChargingSession) {
     this.store({
       ...this.data,
@@ -141,6 +147,12 @@ const demoVehicle: VehicleProfile = {
   capacityKwh: 77.4,
   consumption: 16.8,
 };
+// Sample two-rate tariff, not a real supplier's prices.
+const demoPreferences: ChargingPreferences = {
+  chargerKw: 7.4,
+  standardBaniPerMwh: 130_000,
+  offPeak: { start: 22 * 60, end: 7 * 60, baniPerMwh: 75_000 },
+};
 const locations = [
   ['Home', 'Home garage'],
   ['Public', 'City charging'],
@@ -151,6 +163,7 @@ export function demoData(now = new Date()): AppData {
   return {
     vehicle: demoVehicle,
     battery: { percentage: 72, updatedAt: now.toISOString() },
+    preferences: demoPreferences,
     sessions: Array.from({ length: 18 }, (_, i) => ({
       id: `demo-${i}`,
       date: new Date(
@@ -182,6 +195,7 @@ export function stressData(
   return {
     vehicle: demoVehicle,
     battery: { percentage: 72, updatedAt: now.toISOString() },
+    preferences: demoPreferences,
     sessions: Array.from({ length: count }, (_, i) => ({
       id: `stress-${String(i).padStart(6, '0')}`,
       date: new Date(end + Math.round((span * i) / count)).toISOString(),

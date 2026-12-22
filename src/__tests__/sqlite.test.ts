@@ -88,7 +88,8 @@ test('migrates a 1.0 JSON database to columns without losing data', async () => 
   const { data } = await seedVersion1(demoData().sessions);
   const repo = await openRepository();
   expect(await version()).toBe(SCHEMA_VERSION);
-  expect(byId(await repo.read())).toEqual(byId(data));
+  // 1.0 had no tariff settings.
+  expect(byId(await repo.read())).toEqual(byId({ ...data, preferences: null }));
   const tables = await (
     await raw()
   ).getAllAsync<{ name: string }>(
@@ -96,6 +97,7 @@ test('migrates a 1.0 JSON database to columns without losing data', async () => 
   );
   expect(tables.map((t) => t.name)).toEqual([
     'battery_reading',
+    'charging_preferences',
     'charging_sessions',
     'vehicle_profile',
   ]);
@@ -110,6 +112,22 @@ test('an invalid 1.0 row stops the migration and leaves 1.0 data untouched', asy
     await raw()
   ).getAllAsync<{ json: string }>('SELECT json FROM sessions');
   expect(rows).toHaveLength(sessions.length + 1);
+});
+
+test('charging preferences persist, including a single rate', async () => {
+  const repo = await openRepository();
+  await repo.replace(demoData());
+  const prefs = demoData().preferences!;
+  expect((await repo.readProfile()).preferences).toEqual(prefs);
+  await repo.savePreferences({ ...prefs, offPeak: null });
+  const reopened = await openRepository();
+  expect((await reopened.readProfile()).preferences).toEqual({
+    ...prefs,
+    offPeak: null,
+  });
+  await expect(
+    repo.savePreferences({ ...prefs, chargerKw: 0 }),
+  ).rejects.toThrow();
 });
 
 test('refuses a database from a newer app version', async () => {

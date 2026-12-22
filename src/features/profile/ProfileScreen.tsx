@@ -43,6 +43,7 @@ export function ProfileScreen() {
           await repo.replace({
             vehicle: profile,
             battery: reading,
+            preferences: null,
             sessions: [],
           });
         else await repo.saveVehicle(profile);

@@ -2,10 +2,12 @@ import * as SQLite from 'expo-sqlite';
 import {
   AppData,
   BatteryReading,
+  ChargingPreferences,
   ChargingSession,
   VehicleProfile,
   batterySchema,
   dataSchema,
+  preferencesSchema,
   sessionSchema,
   vehicleSchema,
 } from '../domain/models';
@@ -78,8 +80,24 @@ const migrations: Migration[] = [
         DROP TABLE battery;
         DROP TABLE sessions;
       `);
-      await writeAll(tx, data);
+      // Tables are new and empty, so rows are only inserted.
+      await insertCoreRows(tx, data);
     },
+  },
+  {
+    // 1.2: tariff and charger settings for the charging planner.
+    version: 3,
+    up: (tx) =>
+      tx.execAsync(`
+        CREATE TABLE charging_preferences (
+          id INTEGER PRIMARY KEY CHECK(id = 1),
+          charger_kw REAL NOT NULL CHECK(charger_kw > 0),
+          standard_bani_per_mwh INTEGER NOT NULL CHECK(standard_bani_per_mwh >= 0),
+          off_peak_start INTEGER,
+          off_peak_end INTEGER,
+          off_peak_bani_per_mwh INTEGER
+        );
+      `),
   },
 ];
 export const SCHEMA_VERSION = migrations.length;
@@ -137,11 +155,18 @@ async function saveBatteryRow(db: Database, b: BatteryReading) {
     b.updatedAt,
   );
 }
-/** Replaces every row. Callers run it inside an exclusive transaction. */
-async function writeAll(tx: Database, data: AppData) {
-  await tx.execAsync(
-    'DELETE FROM charging_sessions; DELETE FROM battery_reading; DELETE FROM vehicle_profile;',
+async function savePreferencesRow(db: Database, p: ChargingPreferences) {
+  await db.runAsync(
+    'INSERT OR REPLACE INTO charging_preferences (id, charger_kw, standard_bani_per_mwh, off_peak_start, off_peak_end, off_peak_bani_per_mwh) VALUES (1, ?, ?, ?, ?, ?)',
+    p.chargerKw,
+    p.standardBaniPerMwh,
+    p.offPeak?.start ?? null,
+    p.offPeak?.end ?? null,
+    p.offPeak?.baniPerMwh ?? null,
   );
+}
+/** Vehicle, battery and sessions: the tables that exist since migration 2. */
+async function insertCoreRows(tx: Database, data: AppData) {
   if (data.vehicle) await saveVehicleRow(tx, data.vehicle);
   if (data.battery) await saveBatteryRow(tx, data.battery);
   // One prepared statement for all rows: SQL is parsed once, not per session.
@@ -152,6 +177,14 @@ async function writeAll(tx: Database, data: AppData) {
   } finally {
     await insert.finalizeAsync();
   }
+}
+/** Replaces every row. Callers run it inside an exclusive transaction. */
+async function writeAll(tx: Database, data: AppData) {
+  await tx.execAsync(
+    'DELETE FROM charging_sessions; DELETE FROM battery_reading; DELETE FROM vehicle_profile; DELETE FROM charging_preferences;',
+  );
+  await insertCoreRows(tx, data);
+  if (data.preferences) await savePreferencesRow(tx, data.preferences);
 }
 
 export async function openRepository(
@@ -190,6 +223,13 @@ export async function openRepository(
       percentage: number;
       updated_at: string;
     }>('SELECT percentage, updated_at FROM battery_reading WHERE id = 1');
+    const prefs = await db.getFirstAsync<{
+      charger_kw: number;
+      standard_bani_per_mwh: number;
+      off_peak_start: number | null;
+      off_peak_end: number | null;
+      off_peak_bani_per_mwh: number | null;
+    }>('SELECT * FROM charging_preferences WHERE id = 1');
     return {
       vehicle: vehicle && {
         make: vehicle.make,
@@ -201,6 +241,20 @@ export async function openRepository(
       battery: battery && {
         percentage: battery.percentage,
         updatedAt: battery.updated_at,
+      },
+      preferences: prefs && {
+        chargerKw: prefs.charger_kw,
+        standardBaniPerMwh: prefs.standard_bani_per_mwh,
+        offPeak:
+          prefs.off_peak_start === null ||
+          prefs.off_peak_end === null ||
+          prefs.off_peak_bani_per_mwh === null
+            ? null
+            : {
+                start: prefs.off_peak_start,
+                end: prefs.off_peak_end,
+                baniPerMwh: prefs.off_peak_bani_per_mwh,
+              },
       },
     };
   };
@@ -299,6 +353,9 @@ export async function openRepository(
     },
     async saveBattery(battery) {
       await saveBatteryRow(db, batterySchema.parse(battery));
+    },
+    async savePreferences(preferences) {
+      await savePreferencesRow(db, preferencesSchema.parse(preferences));
     },
     async saveSession(session) {
       await db.runAsync(

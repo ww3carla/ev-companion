@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../state/AppContext';
-import { BackupV1, emptyData } from '../../domain/models';
+import { Backup, emptyData } from '../../domain/models';
 import {
   Button,
   Card,
@@ -16,7 +16,7 @@ import { stressData } from '../../data/repository';
 export function SettingsScreen() {
   const { vehicle, demo, query, mutate, enterDemo, exitDemo } = useApp();
   const action = useAction();
-  const [pending, setPending] = useState<BackupV1 | null>(null);
+  const [pending, setPending] = useState<Backup | null>(null);
   const [notice, setNotice] = useState('');
   const restore = () =>
     Alert.alert(

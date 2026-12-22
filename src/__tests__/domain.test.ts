@@ -113,9 +113,15 @@ describe('validation', () => {
     ).toBe(true);
   });
   test('backups validate all records and reject unknown format and duplicate IDs', () => {
-    const backup = { version: 1, exportedAt: now.toISOString(), data: sample };
+    const backup = { version: 2, exportedAt: now.toISOString(), data: sample };
     expect(backupSchema.safeParse(backup).success).toBe(true);
-    expect(backupSchema.safeParse({ ...backup, version: 2 }).success).toBe(
+    const v1 = backupSchema.parse({
+      version: 1,
+      exportedAt: now.toISOString(),
+      data: { ...sample, preferences: undefined },
+    });
+    expect(v1.data.preferences).toBeNull();
+    expect(backupSchema.safeParse({ ...backup, version: 3 }).success).toBe(
       false,
     );
     expect(

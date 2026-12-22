@@ -5,13 +5,16 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppData, BatteryReading, VehicleProfile } from '../domain/models';
-import { demoData, MemoryRepository, Repository } from '../data/repository';
+import { AppData } from '../domain/models';
+import {
+  demoData,
+  MemoryRepository,
+  Profile,
+  Repository,
+} from '../data/repository';
 import { openRepository } from '../data/sqlite';
 
-type AppState = {
-  vehicle: VehicleProfile | null;
-  battery: BatteryReading | null;
+type AppState = Profile & {
   demo: boolean;
   loading: boolean;
   error: string | null;
@@ -24,34 +27,32 @@ type AppState = {
   mutate(action: (repository: Repository) => Promise<void>): Promise<void>;
 };
 const Context = createContext<AppState | null>(null);
+const noProfile: Profile = { vehicle: null, battery: null, preferences: null };
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const personal = useRef<Repository | null>(null);
   const active = useRef<Repository | null>(null);
-  const [vehicle, setVehicle] = useState<VehicleProfile | null>(null);
-  const [battery, setBattery] = useState<BatteryReading | null>(null);
+  // Only the small profile lives in state. Sessions are queried per screen.
+  const [profile, setProfile] = useState<Profile>(noProfile);
   const [demo, setDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  // Only the small profile lives in state. Sessions are queried per screen.
   const activate = async (repo: Repository) => {
-    const profile = await repo.readProfile();
+    const next = await repo.readProfile();
     active.current = repo;
-    setVehicle(profile.vehicle);
-    setBattery(profile.battery);
+    setProfile(next);
     setRevision((v) => v + 1);
   };
   useEffect(() => {
     let cancelled = false;
     void openRepository()
       .then(async (repo) => {
-        const profile = await repo.readProfile();
+        const saved = await repo.readProfile();
         if (!cancelled) {
           personal.current = repo;
           active.current = repo;
-          setVehicle(profile.vehicle);
-          setBattery(profile.battery);
+          setProfile(saved);
           setRevision((v) => v + 1);
         }
       })
@@ -67,8 +68,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [attempt]);
   const value: AppState = {
-    vehicle,
-    battery,
+    ...profile,
     demo,
     loading,
     error,
@@ -95,10 +95,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const repo = active.current;
       if (!repo) throw new Error('Storage is not ready');
       await action(repo);
-      const profile = await repo.readProfile();
+      const next = await repo.readProfile();
       if (repo !== active.current) return;
-      setVehicle(profile.vehicle);
-      setBattery(profile.battery);
+      setProfile(next);
       setRevision((v) => v + 1);
     },
   };

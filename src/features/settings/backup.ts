@@ -1,12 +1,12 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { AppData, backupSchema } from '../../domain/models';
+import { AppData, BACKUP_VERSION, backupSchema } from '../../domain/models';
 export async function exportBackup(data: AppData) {
   if (!(await Sharing.isAvailableAsync()))
     throw new Error('Sharing is not available on this device.');
   const backup = backupSchema.parse({
-    version: 1,
+    version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     data,
   });
