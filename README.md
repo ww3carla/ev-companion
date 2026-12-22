@@ -22,6 +22,7 @@ Pe acest PC există un executabil `npm` inaccesibil în System32; `npm.cmd` evit
 - Istoric cu filtre lunare, detalii, adăugare, editare și ștergere confirmată.
 - Statistici lunare, preț mediu ponderat și grafic accesibil pentru ultimele șase luni.
 - Calculator de energie și cost, fără pierderi de încărcare.
+- Planificator de încărcare: pe baza tarifului tău (preț standard și, opțional, un interval de noapte), găsește cea mai ieftină oră de pornire ca mașina să ajungă la ținta dorită până la ora plecării. Arată costul, economia față de pornirea imediată și poate programa o notificare locală.
 - Export prin share sheet și import JSON din Files, previzualizare, confirmare și înlocuire tranzacțională.
 - Demo editabil în memorie, resetat la fiecare intrare și separat de datele personale.
 - Ștergere confirmată a datelor personale. Fără cont, backend sau telemetrie proprie.
@@ -45,7 +46,7 @@ Schemele Zod sunt sursa tipurilor TypeScript și sunt reutilizate în formulare,
 
 Data încărcării se introduce în format local `YYYY-MM-DD HH:mm`; se verifică inclusiv zilele calendaristice invalide, apoi se salvează ISO. Statisticile delimitează lunile în fusul local al telefonului. Media este cost total / energie totală; încărcările gratuite contribuie la energia totală. Bateria curentă este o înregistrare separată, niciodată dedusă din istoric.
 
-SQLite folosește WAL și migrări numerotate, aplicate pe rând, fiecare într-o tranzacție exclusivă împreună cu `PRAGMA user_version`. Versiunea 1 (aplicația 1.0) păstra fiecare înregistrare ca document JSON. Versiunea 2 trece pe coloane reale (`vehicle_profile`, `battery_reading`, `charging_sessions`), cu constrângeri `CHECK` și un index pe `(date_ms, id)`. Migrarea citește și validează integral datele vechi înainte să modifice ceva; un rând invalid oprește migrarea și lasă baza 1.0 neatinsă. O bază de date mai nouă decât aplicația este refuzată fără ștergere. Restaurarea și ștergerea completă se fac într-o tranzacție exclusivă, cu o singură instrucțiune pregătită pentru toate sesiunile. O migrare publicată nu se modifică; schimbările viitoare se adaugă ca migrare nouă. Schema backup-ului este `{ version: 1, exportedAt, data: { vehicle, battery, sessions } }`; duplicatele de ID și datele invalide sunt respinse. Importul are limită de 20 MB și 50.000 de sesiuni. Exporturile JSON conțin datele introduse de utilizator și nu sunt criptate.
+SQLite folosește WAL și migrări numerotate, aplicate pe rând, fiecare într-o tranzacție exclusivă împreună cu `PRAGMA user_version`. Versiunea 1 (aplicația 1.0) păstra fiecare înregistrare ca document JSON. Versiunea 2 trece pe coloane reale (`vehicle_profile`, `battery_reading`, `charging_sessions`), cu constrângeri `CHECK` și un index pe `(date_ms, id)`. Migrarea citește și validează integral datele vechi înainte să modifice ceva; un rând invalid oprește migrarea și lasă baza 1.0 neatinsă. Versiunea 3 adaugă tabelul `charging_preferences` pentru puterea încărcătorului și tarif. Prețurile sunt stocate ca numere întregi de bani pe MWh, adică exact 4 zecimale de RON/kWh. O bază de date mai nouă decât aplicația este refuzată fără ștergere. Restaurarea și ștergerea completă se fac într-o tranzacție exclusivă, cu o singură instrucțiune pregătită pentru toate sesiunile. O migrare publicată nu se modifică; schimbările viitoare se adaugă ca migrare nouă. Schema backup-ului este `{ version: 2, exportedAt, data: { vehicle, battery, preferences, sessions } }`. Backup-urile `version: 1` din 1.0 se importă în continuare, fără tarif; duplicatele de ID și datele invalide sunt respinse. Importul are limită de 20 MB și 50.000 de sesiuni. Exporturile JSON conțin datele introduse de utilizator și nu sunt criptate.
 
 ## Verificări
 
@@ -59,9 +60,17 @@ npx.cmd expo export --platform ios
 npm.cmd run format
 ```
 
-Testele acoperă formule, rezultat zero, rotunjiri, medie ponderată, luni fără date, date calendaristice invalide, încărcări viitoare, backup-uri valide/invalide, izolarea demo-ului, configurarea mașinii și reîncercarea unei salvări eșuate. Testul repository-ului rulează SQL real prin `node:sqlite`, cu un adaptor pentru interfața Expo: verifică migrarea 1.0 → 2 cu date reale, oprirea migrării la un rând invalid, refuzul unei baze mai noi, CRUD, redeschiderea și rollback-ul la o eroare de scriere. Pe 500 de sesiuni, fiecare interogare SQL trebuie să dea același rezultat ca repository-ul din memorie, iar paginile trebuie să acopere fiecare sesiune exact o dată, inclusiv sesiuni cu aceeași oră. Acest test necesită Node 22.13+ și nu înlocuiește verificarea SQLite nativă pe iPhone. Exportul iOS verifică bundle-ul JavaScript/Hermes; nu echivalează cu rularea pe telefon.
+Testele planificatorului acoperă tarif unic, interval peste miezul nopții, încărcări mai lungi decât intervalul ieftin, plecare în interiorul intervalului, timp insuficient și conversia exactă a prețurilor. Testele acoperă și formule, rezultat zero, rotunjiri, medie ponderată, luni fără date, date calendaristice invalide, încărcări viitoare, backup-uri valide/invalide, izolarea demo-ului, configurarea mașinii și reîncercarea unei salvări eșuate. Testul repository-ului rulează SQL real prin `node:sqlite`, cu un adaptor pentru interfața Expo: verifică migrarea 1.0 → 2 cu date reale, oprirea migrării la un rând invalid, refuzul unei baze mai noi, CRUD, redeschiderea și rollback-ul la o eroare de scriere. Pe 500 de sesiuni, fiecare interogare SQL trebuie să dea același rezultat ca repository-ul din memorie, iar paginile trebuie să acopere fiecare sesiune exact o dată, inclusiv sesiuni cu aceeași oră. Acest test necesită Node 22.13+ și nu înlocuiește verificarea SQLite nativă pe iPhone. Exportul iOS verifică bundle-ul JavaScript/Hermes; nu echivalează cu rularea pe telefon.
 
 La 8 octombrie 2026, `npm audit` raporta 65 de probleme în arborele de dependențe (16 moderate, 49 high), inclusiv dependințe tranzitive Expo/Metro/Jest. `npm audit fix` nu le-a eliminat; remedierea forțată propunea schimbări incompatibile de SDK/React Native/Jest. Nu s-a folosit `--force`. Reanalizează raportul înainte de distribuție și actualizează coordonat SDK-ul când există o versiune stabilă compatibilă. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
+
+## Cum alege planificatorul ora
+
+Codul este în `src/domain/planner.ts`, fără dependențe de React. Încărcarea e tratată ca un singur bloc continuu, la putere constantă, cu 10% pierderi. Durata se rotunjește în sus la minut.
+
+Costul unui bloc se schimbă liniar cât timp nici începutul, nici sfârșitul lui nu trec peste o schimbare de preț. Deci minimul se află într-unul dintre puncte: acum, cea mai târzie pornire posibilă, sau o pornire ori un sfârșit care cad exact pe o schimbare de preț. Planificatorul calculează costul exact doar pentru aceste puncte, nu pentru fiecare minut. La cost egal alege pornirea cea mai devreme, ca să rămână rezervă dacă mașina încarcă mai încet. Intervalele de preț se construiesc din miezul nopții local al fiecărei zile, deci un interval 22:00–07:00 urmează ceasul și la schimbarea orei.
+
+Limite cunoscute: nu știe de tarife diferite în weekend, de curba de încărcare a mașinii sau de încărcarea în mai multe bucăți.
 
 ## Performanță
 
@@ -94,6 +103,7 @@ Timpii pe iPhone și fluiditatea derulării nu au fost măsurate încă (vezi pa
 8. Verifică tastatura, scroll-ul pe ecrane mici, VoiceOver, texte mărite și share sheet. Testează ștergerea datelor doar după export.
 9. În Settings, apasă „Demo with 10,000 sessions (dev)” (doar în dezvoltare). Derulează istoricul pe „All time” până jos și schimbă lunile; notează dacă apar sacadări. Ieși din demo și verifică datele personale.
 10. Pe un telefon care are deja date din versiunea 1.0, pornește noua versiune: datele trebuie să rămână identice după migrare. Exportă un backup înainte.
+11. Deschide planificatorul din Home, introdu tariful și salvează-l. Verifică ora propusă pentru o plecare dimineața, apoi apasă „Remind me”, acceptă permisiunea și confirmă că notificarea apare la ora planificată (și cu aplicația închisă). Refuză permisiunea o dată și verifică mesajul de eroare.
 
 ## Demonstrație de portofoliu (2 minute)
 
