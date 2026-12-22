@@ -10,9 +10,15 @@
       "expo-router",
       "expo-sqlite",
       "expo-document-picker",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-font"
     ],
-    "android": { "package": "com.evcompanion.app" },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.evcompanion.app" }
+    "android": {
+      "package": "com.evcompanion.app"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.evcompanion.app"
+    }
   }
 }

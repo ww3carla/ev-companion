@@ -3,6 +3,10 @@ appId: com.evcompanion.app
 ---
 - launchApp:
     clearState: true
+# The first start on a CI emulator is slow.
+- extendedWaitUntil:
+    visible: Explore demo
+    timeout: 90000
 - tapOn: Explore demo
 - scrollUntilVisible:
     element: Find the cheapest time.*
