@@ -32,6 +32,11 @@ appId: com.evcompanion.app
 - tapOn:
     id: tab-charging
 - tapOn: .*Add charging session
+# The native date dialog opens first, then the time dialog.
+- tapOn:
+    id: session-date
+- tapOn: OK
+- tapOn: OK
 - scrollUntilVisible:
     element:
       id: session-cost

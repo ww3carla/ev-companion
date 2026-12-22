@@ -21,7 +21,7 @@ Pe acest PC există un executabil `npm` inaccesibil în System32; `npm.cmd` evit
 
 - Configurare și editare mașină, baterie manuală opțională, autonomie estimată.
 - Home cu costul și energia lunii curente, ultima încărcare și calculator.
-- Istoric cu filtre lunare, detalii, adăugare, editare și ștergere confirmată.
+- Istoric cu filtre lunare, detalii, adăugare, editare și ștergere confirmată. Data și ora se aleg cu selectorul nativ.
 - Statistici lunare, preț mediu ponderat și grafic accesibil pentru ultimele șase luni.
 - Calculator de energie și cost, fără pierderi de încărcare.
 - Planificator de încărcare: pe baza tarifului tău (preț standard și, opțional, un interval de noapte), găsește cea mai ieftină oră de pornire ca mașina să ajungă la ținta dorită până la ora plecării. Arată costul, economia față de pornirea imediată și poate programa o notificare locală.
@@ -70,12 +70,12 @@ La fiecare push pe `main` și la fiecare pull request, GitHub Actions rulează P
 
 Workflow-ul „E2E (Android)” se pornește manual din tabul Actions. Generează proiectul Android, construiește un APK release, pornește un emulator și rulează fluxurile Maestro:
 
-- `add-charge.yaml`: configurează mașina, adaugă o încărcare, repornește aplicația și verifică datele din SQLite nativ;
+- `add-charge.yaml`: configurează mașina, adaugă o încărcare cu selectorul nativ de dată, repornește aplicația și verifică datele din SQLite nativ;
 - `planner-demo.yaml`: verifică planificatorul, mesajul pentru o țintă invalidă și faptul că demo-ul nu lasă date după repornire.
 
 E2E rulează doar pe Android și nu înlocuiește verificările pe iPhone.
 
-La 8 octombrie 2026, `npm audit` raporta 65 de probleme în arborele de dependențe (16 moderate, 49 high), inclusiv dependințe tranzitive Expo/Metro/Jest. `npm audit fix` nu le-a eliminat; remedierea forțată propunea schimbări incompatibile de SDK/React Native/Jest. Nu s-a folosit `--force`. Reanalizează raportul înainte de distribuție și actualizează coordonat SDK-ul când există o versiune stabilă compatibilă. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
+La 22 decembrie 2026, după actualizarea pachetelor în limitele SDK 57, `npm audit` raporta 22 de probleme (2 moderate, 20 high, niciuna critică), aproape toate în dependențe tranzitive Expo și Jest. Remedierea lor cere versiuni incompatibile cu SDK 57, deci nu s-a folosit `--force`. Reanalizează raportul la trecerea pe un SDK nou. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
 
 ## Cum alege planificatorul ora
 
@@ -117,6 +117,7 @@ Timpii pe iPhone și fluiditatea derulării nu au fost măsurate încă (vezi pa
 9. În Settings, apasă „Demo with 10,000 sessions (dev)” (doar în dezvoltare). Derulează istoricul pe „All time” până jos și schimbă lunile; notează dacă apar sacadări. Ieși din demo și verifică datele personale.
 10. Pe un telefon care are deja date din versiunea 1.0, pornește noua versiune: datele trebuie să rămână identice după migrare. Exportă un backup înainte.
 11. Deschide planificatorul din Home, introdu tariful și salvează-l. Verifică ora propusă pentru o plecare dimineața, apoi apasă „Remind me”, acceptă permisiunea și confirmă că notificarea apare la ora planificată (și cu aplicația închisă). Refuză permisiunea o dată și verifică mesajul de eroare.
+12. La adăugarea unei încărcări, alege data și ora din selectorul nativ: zilele viitoare trebuie să fie blocate. În planificator, schimbă „Ready by” și orele tarifului. Verifică aspectul pe tema închisă și etichetele în VoiceOver.
 
 ## Demonstrație de portofoliu (2 minute)
 

@@ -23,6 +23,7 @@ import {
   errorMessage,
   useAction,
 } from '../../ui/components';
+import { TimeField } from '../../ui/DateTimeField';
 import { styles } from '../../ui/theme';
 import { scheduleChargeReminder } from './reminder';
 
@@ -105,11 +106,11 @@ export function PlannerScreen() {
         onChangeText={setTarget}
         keyboardType="decimal-pad"
       />
-      <Field
-        label="Ready by (HH:mm)"
+      <TimeField
+        label="Ready by"
+        testID="planner-ready-by"
         value={readyBy}
-        onChangeText={setReadyBy}
-        keyboardType="numbers-and-punctuation"
+        onChange={setReadyBy}
       />
 
       {plan ? (
@@ -193,17 +194,17 @@ export function PlannerScreen() {
           onChangeText={field('offPeakPrice')}
           keyboardType="decimal-pad"
         />
-        <Field
-          label="Off-peak from (HH:mm)"
+        <TimeField
+          label="Off-peak from"
+          testID="planner-off-peak-start"
           value={tariff.offPeakStart}
-          onChangeText={field('offPeakStart')}
-          keyboardType="numbers-and-punctuation"
+          onChange={field('offPeakStart')}
         />
-        <Field
-          label="Off-peak until (HH:mm)"
+        <TimeField
+          label="Off-peak until"
+          testID="planner-off-peak-end"
           value={tariff.offPeakEnd}
-          onChangeText={field('offPeakEnd')}
-          keyboardType="numbers-and-punctuation"
+          onChange={field('offPeakEnd')}
         />
         <Button
           title={save.busy ? 'Saving…' : 'Save tariff'}
