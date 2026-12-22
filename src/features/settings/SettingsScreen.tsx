@@ -168,7 +168,7 @@ export function SettingsScreen() {
         )}
       </Card>
       <Text style={styles.muted}>
-        RON · km · kWh · Dark appearance\nEV Companion 1.0 · Manual, offline
+        RON · km · kWh · Dark appearance{'\n'}EV Companion 1.0 · Manual, offline
         tracking
       </Text>
       {!demo && (

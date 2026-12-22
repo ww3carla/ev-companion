@@ -15,7 +15,7 @@ export function Welcome() {
   const action = useAction();
   return (
     <Screen
-      title="Electric driving.\nA little clearer."
+      title={'Electric driving.\nA little clearer.'}
       subtitle="Your car, your charging, your everyday costs."
     >
       <View style={{ alignItems: 'center', paddingVertical: 40 }}>
