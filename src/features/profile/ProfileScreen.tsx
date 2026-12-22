@@ -55,17 +55,29 @@ export function ProfileScreen() {
       title={vehicle ? 'Your car' : 'Make it yours'}
       subtitle="Use the usable battery capacity from your vehicle specifications."
     >
-      <Field label="Make" value={make} onChangeText={setMake} />
-      <Field label="Model" value={model} onChangeText={setModel} />
+      <Field
+        testID="profile-make"
+        label="Make"
+        value={make}
+        onChangeText={setMake}
+      />
+      <Field
+        testID="profile-model"
+        label="Model"
+        value={model}
+        onChangeText={setModel}
+      />
       <Field label="Nickname (optional)" value={name} onChangeText={setName} />
       <Field
         label="Usable battery capacity (kWh)"
+        testID="profile-capacity"
         value={capacity}
         onChangeText={setCapacity}
         keyboardType="decimal-pad"
       />
       <Field
         label="Estimated consumption (kWh/100 km)"
+        testID="profile-consumption"
         value={consumption}
         onChangeText={setConsumption}
         keyboardType="decimal-pad"

@@ -1,0 +1,25 @@
+# The planner reacts to input, and demo mode never creates a personal profile.
+appId: com.evcompanion.app
+---
+- launchApp:
+    clearState: true
+- tapOn: Explore demo
+- scrollUntilVisible:
+    element: Find the cheapest time.*
+- tapOn: Find the cheapest time.*
+# Which title appears depends on the emulator clock.
+- assertVisible: YOUR PLAN|NOT ENOUGH TIME
+- tapOn:
+    id: planner-target
+- eraseText
+- inputText: '10'
+- hideKeyboard
+- assertVisible: .*Target must be higher.*
+- scrollUntilVisible:
+    element: Save tariff
+- tapOn: Save tariff
+- scrollUntilVisible:
+    element: Saved in the demo only\.
+- stopApp
+- launchApp
+- assertVisible: Set up my car

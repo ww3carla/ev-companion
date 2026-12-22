@@ -100,6 +100,7 @@ export function PlannerScreen() {
       />
       <Field
         label="Target battery (%)"
+        testID="planner-target"
         value={target}
         onChangeText={setTarget}
         keyboardType="decimal-pad"

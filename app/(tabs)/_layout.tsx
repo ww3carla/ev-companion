@@ -22,6 +22,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
+          tabBarButtonTestID: 'tab-home',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="grid-outline" color={color} size={size} />
           ),
@@ -31,6 +32,7 @@ export default function TabLayout() {
         name="charging"
         options={{
           title: 'Charging',
+          tabBarButtonTestID: 'tab-charging',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="flash-outline" color={color} size={size} />
           ),
@@ -40,6 +42,7 @@ export default function TabLayout() {
         name="insights"
         options={{
           title: 'Insights',
+          tabBarButtonTestID: 'tab-insights',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="bar-chart-outline" color={color} size={size} />
           ),
@@ -49,6 +52,7 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: 'Settings',
+          tabBarButtonTestID: 'tab-settings',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="options-outline" color={color} size={size} />
           ),

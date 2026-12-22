@@ -1,0 +1,51 @@
+# A saved charge appears in the journal and survives an app restart (SQLite).
+appId: com.evcompanion.app
+---
+- launchApp:
+    clearState: true
+- tapOn: Set up my car
+- tapOn:
+    id: profile-make
+- inputText: Kia
+- tapOn:
+    id: profile-model
+- inputText: EV6
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: profile-consumption
+- tapOn:
+    id: profile-capacity
+- inputText: '77.4'
+- hideKeyboard
+- tapOn:
+    id: profile-consumption
+- inputText: '17'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save car
+- tapOn: Save car
+- tapOn:
+    id: tab-charging
+- tapOn: .*Add charging session
+- scrollUntilVisible:
+    element:
+      id: session-cost
+- tapOn:
+    id: session-energy
+- inputText: '12.5'
+- hideKeyboard
+- tapOn:
+    id: session-cost
+- inputText: '20'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save session
+- tapOn: Save session
+- assertVisible: 12\.50 kWh · 20\.00 RON
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-insights
+- assertVisible: 12\.50 kWh
+- assertVisible: 1\.60 RON/kWh

@@ -141,12 +141,14 @@ function SessionEditor({
           />
           <Field
             label="Energy added (kWh)"
+            testID="session-energy"
             value={form.kwh}
             onChangeText={field('kwh')}
             keyboardType="decimal-pad"
           />
           <Field
             label="Total cost (RON)"
+            testID="session-cost"
             value={form.cost}
             onChangeText={field('cost')}
             keyboardType="decimal-pad"
