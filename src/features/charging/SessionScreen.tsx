@@ -4,7 +4,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../state/AppContext';
 import { useRepositoryQuery } from '../../state/queries';
 import { ChargingSession } from '../../domain/models';
-import { localDateInput, parseSessionForm } from '../../domain/sessionForm';
+import {
+  localDateInput,
+  parseLocalDate,
+  parseSessionForm,
+} from '../../domain/sessionForm';
 import { energy, money } from '../../domain/calculations';
 import {
   Button,
@@ -15,6 +19,7 @@ import {
   Screen,
   useAction,
 } from '../../ui/components';
+import { DateTimeField } from '../../ui/DateTimeField';
 import { styles } from '../../ui/theme';
 export function SessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -117,11 +122,12 @@ function SessionEditor({
         </>
       ) : (
         <>
-          <Field
-            label="Date and time (YYYY-MM-DD HH:mm)"
-            value={form.date}
-            onChangeText={field('date')}
-            autoCapitalize="none"
+          <DateTimeField
+            label="Date and time"
+            testID="session-date"
+            value={new Date(parseLocalDate(form.date))}
+            onChange={(date) => field('date')(localDateInput(date))}
+            maximumDate={new Date()}
           />
           <Text style={styles.muted}>Local time · completed sessions only</Text>
           <View style={styles.row}>
