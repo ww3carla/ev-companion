@@ -32,6 +32,7 @@ function Navigation() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="battery" />
         <Stack.Screen name="calculator" />
+        <Stack.Screen name="planner" />
         <Stack.Screen name="session" />
       </Stack.Protected>
     </Stack>

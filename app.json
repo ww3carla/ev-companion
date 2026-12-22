@@ -6,7 +6,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "plugins": ["expo-router", "expo-sqlite", "expo-document-picker"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-document-picker",
+      "expo-notifications"
+    ],
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.evcompanion.app" }
   }
 }

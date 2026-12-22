@@ -2,10 +2,14 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { SessionScreen } from '../features/charging/SessionScreen';
+import { PlannerScreen } from '../features/planner/PlannerScreen';
 import { useApp } from '../state/AppContext';
 import { demoData } from '../data/repository';
 
 jest.mock('../state/AppContext', () => ({ useApp: jest.fn() }));
+jest.mock('../features/planner/reminder', () => ({
+  scheduleChargeReminder: jest.fn(),
+}));
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => ({}),
@@ -69,5 +73,32 @@ test('failed session save retains input and can be retried, including free charg
   await waitFor(() => expect(saveSession).toHaveBeenCalledTimes(2));
   expect(saveSession).toHaveBeenLastCalledWith(
     expect.objectContaining({ energyWh: 12500, costBani: 0 }),
+  );
+});
+test('planner shows a plan, explains invalid input and saves the tariff', async () => {
+  const savePreferences = jest.fn().mockResolvedValue(undefined);
+  mockedApp.mockReturnValue({
+    ...demoData(),
+    demo: false,
+    mutate: (fn: (r: unknown) => Promise<void>) => fn({ savePreferences }),
+  });
+  const ui = render(<PlannerScreen />);
+  // Which one depends on the clock: the default departure is 07:30.
+  const planTitle = /^(YOUR PLAN|NOT ENOUGH TIME)$/;
+  expect(ui.getByText(planTitle)).toBeTruthy();
+  fireEvent.changeText(ui.getByLabelText('Target battery (%)'), '10');
+  expect(ui.getByRole('alert')).toBeTruthy();
+  expect(ui.queryByText(planTitle)).toBeNull();
+  fireEvent.changeText(
+    ui.getByLabelText('Off-peak price (RON/kWh, optional)'),
+    '0,65',
+  );
+  fireEvent.press(ui.getByText('Save tariff'));
+  await waitFor(() =>
+    expect(savePreferences).toHaveBeenCalledWith(
+      expect.objectContaining({
+        offPeak: expect.objectContaining({ baniPerMwh: 65_000 }),
+      }),
+    ),
   );
 });

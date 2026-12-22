@@ -85,6 +85,11 @@ export function HomeScreen() {
           title="Open calculator →"
           onPress={() => router.push('/calculator')}
         />
+        <Button
+          title="Find the cheapest time →"
+          secondary
+          onPress={() => router.push('/planner')}
+        />
       </Card>
       <Text style={styles.heading}>Last charge</Text>
       {last ? (

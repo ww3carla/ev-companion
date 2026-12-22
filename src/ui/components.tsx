@@ -179,6 +179,14 @@ export function Loading() {
     </View>
   );
 }
+export const errorMessage = (e: unknown) =>
+  e instanceof ZodError
+    ? e.issues
+        .map((i) => `${i.path.join('.') || 'Data'}: ${i.message}`)
+        .join('\n')
+    : e instanceof Error
+      ? e.message
+      : 'Something went wrong. Please retry.';
 export function useAction() {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -191,15 +199,7 @@ export function useAction() {
     try {
       await action();
     } catch (e) {
-      setError(
-        e instanceof ZodError
-          ? e.issues
-              .map((i) => `${i.path.join('.') || 'Data'}: ${i.message}`)
-              .join('\n')
-          : e instanceof Error
-            ? e.message
-            : 'Something went wrong. Please retry.',
-      );
+      setError(errorMessage(e));
     } finally {
       pending.current = false;
       setBusy(false);
