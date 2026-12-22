@@ -3,6 +3,10 @@ appId: com.evcompanion.app
 ---
 - launchApp:
     clearState: true
+# The first start on a CI emulator is slow.
+- extendedWaitUntil:
+    visible: Set up my car
+    timeout: 90000
 - tapOn: Set up my car
 - tapOn:
     id: profile-make

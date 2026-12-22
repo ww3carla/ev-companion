@@ -15,8 +15,15 @@ jobs:
     env:
       MAESTRO_VERSION: 2.14.0
       MAESTRO_CLI_NO_ANALYTICS: 1
+      APK: android/app/build/outputs/apk/release/app-release.apk
     steps:
       - uses: actions/checkout@v6
+      # Reuse the APK when only the flows changed: the build takes ~11 minutes.
+      - uses: actions/cache/restore@v5
+        id: apk
+        with:
+          path: ${{ env.APK }}
+          key: apk-${{ hashFiles('package.json', 'package-lock.json', 'app.json', 'app/**', 'src/**') }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -26,10 +33,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+        if: steps.apk.outputs.cache-hit != 'true'
       - run: npx expo prebuild --platform android --no-install
+        if: steps.apk.outputs.cache-hit != 'true'
       - name: Build release APK for the emulator
+        if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+      - uses: actions/cache/save@v5
+        if: steps.apk.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.APK }}
+          key: ${{ steps.apk.outputs.cache-primary-key }}
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -46,11 +61,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            adb install android/app/build/outputs/apk/release/app-release.apk
-            maestro test --debug-output maestro-output .maestro
+          script: sh scripts/e2e-android.sh "$APK"
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: maestro-output
           path: maestro-output
+          # Maestro writes into a hidden .maestro folder.
+          include-hidden-files: true
