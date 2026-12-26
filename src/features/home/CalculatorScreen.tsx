@@ -10,7 +10,7 @@ export function CalculatorScreen() {
   const { vehicle, battery } = useApp();
   const [current, setCurrent] = useState(battery?.percentage.toString() ?? '');
   const [target, setTarget] = useState('80');
-  const [tariff, setTariff] = useState('1,30');
+  const [tariff, setTariff] = useState('1.30');
   const valid = calculatorSchema.safeParse({
     current: decimal(current),
     target: decimal(target),
@@ -27,7 +27,7 @@ export function CalculatorScreen() {
       : null;
   return (
     <Screen
-      title="Plan your next charge"
+      title="Estimate a charge"
       subtitle={`${vehicle?.capacityKwh ?? '—'} kWh usable battery`}
     >
       <Field

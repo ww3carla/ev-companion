@@ -48,7 +48,7 @@ export const sessionSchema = z
     },
   );
 const minuteOfDay = z.number().int().min(0).max(1439);
-// Electricity prices are integer bani per MWh: 4 decimals of RON/kWh, exact.
+// Electricity prices are integer bani per MWh: 5 decimals of RON/kWh, exact.
 const baniPerMwh = z.number().int().nonnegative().max(100_000_000);
 export const preferencesSchema = z.object({
   chargerKw: positive.max(400),
