@@ -24,7 +24,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx prettier --check app src README.md
+      - run: npx prettier --check app src docs README.md
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
