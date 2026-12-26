@@ -7,3 +7,5 @@ coverage/
 *.log
 .env*
 AGENTS.md
+*.keystore
+*.jks

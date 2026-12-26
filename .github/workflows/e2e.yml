@@ -23,7 +23,7 @@ jobs:
         id: apk
         with:
           path: ${{ env.APK }}
-          key: apk-${{ hashFiles('package.json', 'package-lock.json', 'app.json', 'app/**', 'src/**') }}
+          key: apk-${{ hashFiles('package.json', 'package-lock.json', 'app.json', 'app/**', 'src/**', 'assets/**') }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24

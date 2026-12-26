@@ -5,16 +5,32 @@
     "scheme": "evcompanion",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "plugins": [
       "expo-router",
       "expo-sqlite",
       "expo-document-picker",
       "expo-notifications",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#0A1010"
+        }
+      ]
     ],
     "android": {
-      "package": "com.evcompanion.app"
+      "package": "com.evcompanion.app",
+      "versionCode": 1,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#0A1010"
+      }
     },
     "ios": {
       "supportsTablet": true,
