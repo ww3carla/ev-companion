@@ -25,6 +25,12 @@ export const estimateCharge = (
   const kwh = (capacity * (target - current)) / 100;
   return { kwh, cost: kwh * tariff };
 };
+/** Local date and time without seconds. The separator depends on the system. */
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 export const monthKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 export const monthLabel = (key: string) =>

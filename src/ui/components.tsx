@@ -14,7 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
+import { validationMessage } from '../domain/validation';
 import { useApp } from '../state/AppContext';
+import { haptics } from './haptics';
 import { colors, styles } from './theme';
 
 function ScreenHeader({
@@ -36,7 +38,8 @@ function ScreenHeader({
               styles.eyebrow,
               {
                 backgroundColor: colors.elevated,
-                padding: 8,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
                 borderRadius: 8,
               },
             ]}
@@ -109,8 +112,15 @@ export function ListScreen<T>({
     </SafeAreaView>
   );
 }
-export function Card({ children }: { children: React.ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+export function Card({
+  children,
+  fill = false,
+}: {
+  children: React.ReactNode;
+  /** Grow to the height of the tallest card in the row. */
+  fill?: boolean;
+}) {
+  return <View style={[styles.card, fill && { flexGrow: 1 }]}>{children}</View>;
 }
 export function Button({
   title,
@@ -181,9 +191,7 @@ export function Loading() {
 }
 export const errorMessage = (e: unknown) =>
   e instanceof ZodError
-    ? e.issues
-        .map((i) => `${i.path.join('.') || 'Data'}: ${i.message}`)
-        .join('\n')
+    ? validationMessage(e)
     : e instanceof Error
       ? e.message
       : 'Something went wrong. Please retry.';
@@ -191,14 +199,20 @@ export function useAction() {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = async (action: () => Promise<void>) => {
+  /** `confirm` vibrates once on success; failures always do. */
+  const run = async (
+    action: () => Promise<void>,
+    { confirm = false }: { confirm?: boolean } = {},
+  ) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(null);
     try {
       await action();
+      if (confirm) haptics.success();
     } catch (e) {
+      haptics.error();
       setError(errorMessage(e));
     } finally {
       pending.current = false;

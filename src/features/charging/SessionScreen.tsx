@@ -9,7 +9,7 @@ import {
   parseLocalDate,
   parseSessionForm,
 } from '../../domain/sessionForm';
-import { energy, money } from '../../domain/calculations';
+import { dateTime, energy, money } from '../../domain/calculations';
 import {
   Button,
   Card,
@@ -20,6 +20,7 @@ import {
   useAction,
 } from '../../ui/components';
 import { DateTimeField } from '../../ui/DateTimeField';
+import { haptics } from '../../ui/haptics';
 import { styles } from '../../ui/theme';
 export function SessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -73,10 +74,13 @@ function SessionEditor({
           text: 'Delete',
           style: 'destructive',
           onPress: () =>
-            void action.run(async () => {
-              await mutate((r) => r.deleteSession(form.id));
-              router.back();
-            }),
+            void action.run(
+              async () => {
+                await mutate((r) => r.deleteSession(form.id));
+                router.back();
+              },
+              { confirm: true },
+            ),
         },
       ],
     );
@@ -103,9 +107,7 @@ function SessionEditor({
             <Text style={styles.heading}>
               {saved.locationName || 'Charging session'}
             </Text>
-            <Text style={styles.text}>
-              {new Date(saved.date).toLocaleString('en-GB')}
-            </Text>
+            <Text style={styles.text}>{dateTime(saved.date)}</Text>
             <Text style={styles.metric}>{money(saved.costBani)}</Text>
             <Text style={styles.text}>{energy(saved.energyWh)}</Text>
             <Text style={styles.muted}>
@@ -136,7 +138,10 @@ function SessionEditor({
                 key={type}
                 title={type}
                 secondary={form.locationType !== type}
-                onPress={() => setForm((v) => ({ ...v, locationType: type }))}
+                onPress={() => {
+                  haptics.selection();
+                  setForm((v) => ({ ...v, locationType: type }));
+                }}
               />
             ))}
           </View>
@@ -175,11 +180,14 @@ function SessionEditor({
             title={action.busy ? 'Saving…' : 'Save session'}
             disabled={action.busy}
             onPress={() =>
-              void action.run(async () => {
-                const session = parseSessionForm(form);
-                await mutate((r) => r.saveSession(session));
-                router.back();
-              })
+              void action.run(
+                async () => {
+                  const session = parseSessionForm(form);
+                  await mutate((r) => r.saveSession(session));
+                  router.back();
+                },
+                { confirm: true },
+              )
             }
           />
         </>

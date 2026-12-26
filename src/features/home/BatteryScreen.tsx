@@ -29,14 +29,17 @@ export function BatteryScreen() {
         title="Save battery"
         disabled={action.busy}
         onPress={() =>
-          void action.run(async () => {
-            const reading = batterySchema.parse({
-              percentage: decimal(percent),
-              updatedAt: new Date().toISOString(),
-            });
-            await mutate((r) => r.saveBattery(reading));
-            router.back();
-          })
+          void action.run(
+            async () => {
+              const reading = batterySchema.parse({
+                percentage: decimal(percent),
+                updatedAt: new Date().toISOString(),
+              });
+              await mutate((r) => r.saveBattery(reading));
+              router.back();
+            },
+            { confirm: true },
+          )
         }
       />
       <Button title="Cancel" secondary onPress={() => router.back()} />

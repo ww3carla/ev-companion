@@ -1,9 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
+import { Appearance, Text, View } from 'react-native';
 import { AppProvider, useApp } from '../src/state/AppContext';
 import { Button, Loading } from '../src/ui/components';
 import { colors, styles } from '../src/ui/theme';
+// The app is dark only. Without this, native calendars and alerts follow the
+// phone's light theme when running in Expo Go.
+Appearance.setColorScheme('dark');
+
 function Navigation() {
   const { vehicle, loading, error, retry } = useApp();
   if (loading) return <Loading />;

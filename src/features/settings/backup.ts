@@ -12,7 +12,7 @@ export async function exportBackup(data: AppData) {
   });
   const file = new File(Paths.cache, `ev-companion-${Date.now()}.json`);
   try {
-    file.write(JSON.stringify(backup, null, 2));
+    file.writeSync(JSON.stringify(backup, null, 2));
     await Sharing.shareAsync(file.uri, {
       mimeType: 'application/json',
       UTI: 'public.json',
@@ -34,7 +34,14 @@ export async function pickBackup() {
   try {
     if (file.size > 20 * 1024 * 1024)
       throw new Error('Backup is too large (maximum 20 MB).');
-    return backupSchema.parse(JSON.parse(await file.text()));
+    const text = await file.text();
+    try {
+      return backupSchema.parse(JSON.parse(text));
+    } catch {
+      throw new Error(
+        'This file is not a valid EV Companion backup. Your data was not changed.',
+      );
+    }
   } finally {
     if (file.exists) file.delete();
   }

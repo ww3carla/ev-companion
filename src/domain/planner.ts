@@ -204,4 +204,9 @@ export function parsePreferencesForm(form: {
     offPeak,
   });
 }
-export const priceText = (baniPerMwh: number) => String(baniPerMwh / 100_000);
+/** At least two decimals, like a bill, without losing any stored digit. */
+export const priceText = (baniPerMwh: number) => {
+  const text = String(baniPerMwh / 100_000);
+  const decimals = text.split('.')[1]?.length ?? 0;
+  return decimals < 2 ? (baniPerMwh / 100_000).toFixed(2) : text;
+};

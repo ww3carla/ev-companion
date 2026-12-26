@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ww3carla/ev-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/ww3carla/ev-companion/actions/workflows/ci.yml)
 
-Aplicație mobilă de portofoliu pentru urmărirea manuală a încărcărilor unei mașini electrice. Expo SDK 57, React Native, TypeScript strict și Expo Router. Interfață în engleză, temă închisă, accent verde electric. Datele personale rămân local în SQLite.
+Aplicație mobilă de portofoliu pentru urmărirea manuală a încărcărilor unei mașini electrice. Expo SDK 58, React Native, TypeScript strict și Expo Router. Interfață în engleză, temă închisă, accent verde electric. Datele personale rămân local în SQLite.
 
 ## Pornire pe Windows și iPhone
 
@@ -11,9 +11,9 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Deschide proiectul în Expo Go pe iPhone prin codul QR din terminal. Telefonul și PC-ul trebuie să fie în aceeași rețea; permite accesul Node prin Windows Firewall pentru rețele private. Folosește o versiune Expo Go compatibilă cu SDK 57 și urmează cerințele de autentificare afișate de Expo CLI/Expo Go. Versiunea instalată efectiv pe telefon nu poate fi verificată de pe acest PC.
+Deschide proiectul în Expo Go pe iPhone prin codul QR din terminal. Telefonul și PC-ul trebuie să fie în aceeași rețea; permite accesul Node prin Windows Firewall pentru rețele private. Instalează Expo Go din App Store: pe iPhone, aplicația acceptă un singur SDK, cel mai recent, deci proiectul trebuie ținut la zi. Apoi urmează cerințele de autentificare afișate de Expo CLI/Expo Go. Versiunea instalată efectiv pe telefon nu poate fi verificată de pe acest PC.
 
-La implementare, registrul npm a confirmat Expo 57.0.27, iar [pagina oficială Expo Go](https://expo.dev/go) indica SDK 57. Consultă [configurarea iPhone](https://docs.expo.dev/get-started/set-up-your-environment/?device=physical&mode=expo-go&platform=ios) și [compatibilitatea SDK](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/) dacă telefonul refuză proiectul. Nu actualiza individual React sau React Native: folosește `npx.cmd expo install --check` și versiunile Expo.
+La 22 decembrie 2026, App Store oferea Expo Go 58.0.9. Consultă [configurarea iPhone](https://docs.expo.dev/get-started/set-up-your-environment/?device=physical&mode=expo-go&platform=ios) și [compatibilitatea SDK](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/) dacă telefonul refuză proiectul. Nu actualiza individual React sau React Native: folosește `npx.cmd expo install --check` și versiunile Expo.
 
 Pe acest PC există un executabil `npm` inaccesibil în System32; `npm.cmd` evită această coliziune. iOS Simulator necesită macOS; pe Windows folosim iPhone fizic. Node 26.5.0 a fost disponibil la implementare; preferă o versiune Node LTS acceptată de SDK pentru dezvoltare curentă.
 
@@ -27,6 +27,7 @@ Pe acest PC există un executabil `npm` inaccesibil în System32; `npm.cmd` evit
 - Planificator de încărcare: pe baza tarifului tău (preț standard și, opțional, un interval de noapte), găsește cea mai ieftină oră de pornire ca mașina să ajungă la ținta dorită până la ora plecării. Arată costul, economia față de pornirea imediată și poate programa o notificare locală.
 - Export prin share sheet și import JSON din Files, previzualizare, confirmare și înlocuire tranzacțională.
 - Demo editabil în memorie, resetat la fiecare intrare și separat de datele personale.
+- Vibrații scurte la salvare, eroare și selecție; barele și cardurile sunt animate cu Reanimated și respectă setarea Reduce Motion.
 - Ștergere confirmată a datelor personale. Fără cont, backend sau telemetrie proprie.
 
 ## Structură și explicația codului
@@ -75,7 +76,7 @@ Workflow-ul „E2E (Android)” se pornește manual din tabul Actions. Genereaz�
 
 E2E rulează doar pe Android și nu înlocuiește verificările pe iPhone.
 
-La 22 decembrie 2026, după actualizarea pachetelor în limitele SDK 57, `npm audit` raporta 22 de probleme (2 moderate, 20 high, niciuna critică), aproape toate în dependențe tranzitive Expo și Jest. Remedierea lor cere versiuni incompatibile cu SDK 57, deci nu s-a folosit `--force`. Reanalizează raportul la trecerea pe un SDK nou. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
+La 26 decembrie 2026, pe SDK 58, `npm audit` raporta 24 de probleme (20 moderate, 4 high, niciuna critică), în dependențe tranzitive Expo și Jest. Remedierea forțată (`--force`) ar propune versiuni incompatibile cu SDK-ul, deci nu s-a folosit. Compatibilitatea Expo și trecerea testelor nu înseamnă un audit de securitate complet.
 
 ## Cum alege planificatorul ora
 
@@ -118,6 +119,7 @@ Timpii pe iPhone și fluiditatea derulării nu au fost măsurate încă (vezi pa
 10. Pe un telefon care are deja date din versiunea 1.0, pornește noua versiune: datele trebuie să rămână identice după migrare. Exportă un backup înainte.
 11. Deschide planificatorul din Home, introdu tariful și salvează-l. Verifică ora propusă pentru o plecare dimineața, apoi apasă „Remind me”, acceptă permisiunea și confirmă că notificarea apare la ora planificată (și cu aplicația închisă). Refuză permisiunea o dată și verifică mesajul de eroare.
 12. La adăugarea unei încărcări, alege data și ora din selectorul nativ: zilele viitoare trebuie să fie blocate. În planificator, schimbă „Ready by” și orele tarifului. Verifică aspectul pe tema închisă și etichetele în VoiceOver.
+13. Salvează o încărcare și încearcă o salvare invalidă: vibrațiile trebuie să difere. Verifică animația barelor din Home și Insights, apoi activează Reduce Motion în Settings → Accessibility → Motion: valorile finale trebuie să apară imediat.
 
 ## Demonstrație de portofoliu (2 minute)
 

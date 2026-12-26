@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import {
+  dateTime,
   energy,
   money,
   monthKey,
@@ -10,6 +11,7 @@ import {
 } from '../../domain/calculations';
 import { useRepositoryQuery } from '../../state/queries';
 import { Button, Card, Screen } from '../../ui/components';
+import { Bar } from '../../ui/motion';
 import { colors, styles } from '../../ui/theme';
 export function HomeScreen() {
   const { vehicle: v, battery } = useApp();
@@ -33,18 +35,7 @@ export function HomeScreen() {
         <Text style={[styles.metric, { fontSize: 64, color: colors.accent }]}>
           {battery ? `${battery.percentage}%` : '—'}
         </Text>
-        <View
-          style={{ height: 8, backgroundColor: colors.border, borderRadius: 8 }}
-        >
-          <View
-            style={{
-              height: 8,
-              borderRadius: 8,
-              width: `${battery?.percentage ?? 0}%`,
-              backgroundColor: colors.accent,
-            }}
-          />
-        </View>
+        <Bar percent={battery?.percentage ?? 0} />
         <Text style={styles.heading}>
           {battery
             ? `≈ ${Math.round(rangeKm(v.capacityKwh, battery.percentage, v.consumption))} km estimated range`
@@ -52,7 +43,7 @@ export function HomeScreen() {
         </Text>
         <Text style={styles.muted}>
           {battery
-            ? `Manually updated ${new Date(battery.updatedAt).toLocaleString('en-GB')}`
+            ? `Manually updated ${dateTime(battery.updatedAt)}`
             : 'One quick update to see your estimated range.'}
         </Text>
         <Button
@@ -97,9 +88,7 @@ export function HomeScreen() {
           <Text style={styles.text}>
             {last.locationName || last.locationType}
           </Text>
-          <Text style={styles.muted}>
-            {new Date(last.date).toLocaleString('en-GB')}
-          </Text>
+          <Text style={styles.muted}>{dateTime(last.date)}</Text>
           <Text style={styles.heading}>
             {energy(last.energyWh)} · {money(last.costBani)}
           </Text>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../state/AppContext';
+import { dateTime } from '../../domain/calculations';
 import { Backup, emptyData } from '../../domain/models';
 import {
   Button,
@@ -10,6 +11,7 @@ import {
   Screen,
   useAction,
 } from '../../ui/components';
+import { Appear } from '../../ui/motion';
 import { styles } from '../../ui/theme';
 import { exportBackup, pickBackup } from './backup';
 import { stressData } from '../../data/repository';
@@ -28,13 +30,16 @@ export function SettingsScreen() {
           text: 'Replace data',
           style: 'destructive',
           onPress: () =>
-            void action.run(async () => {
-              if (!pending || demo) return;
-              await mutate((r) => r.replace(pending.data));
-              setPending(null);
-              setNotice('Backup restored successfully.');
-              if (!pending.data.vehicle) router.replace('/');
-            }),
+            void action.run(
+              async () => {
+                if (!pending || demo) return;
+                await mutate((r) => r.replace(pending.data));
+                setPending(null);
+                setNotice('Backup restored successfully.');
+                if (!pending.data.vehicle) router.replace('/');
+              },
+              { confirm: true },
+            ),
         },
       ],
     );
@@ -48,10 +53,13 @@ export function SettingsScreen() {
           text: 'Delete all data',
           style: 'destructive',
           onPress: () =>
-            void action.run(async () => {
-              await mutate((r) => r.replace(emptyData()));
-              router.replace('/');
-            }),
+            void action.run(
+              async () => {
+                await mutate((r) => r.replace(emptyData()));
+                router.replace('/');
+              },
+              { confirm: true },
+            ),
         },
       ],
     );
@@ -104,29 +112,31 @@ export function SettingsScreen() {
         />
       </Card>
       {pending && !demo && (
-        <Card>
-          <Text style={styles.heading}>Review backup</Text>
-          <Text style={styles.text}>
-            {pending.data.vehicle
-              ? `${pending.data.vehicle.make} ${pending.data.vehicle.model}`
-              : 'No car profile'}{' '}
-            · {pending.data.sessions.length} charging sessions
-          </Text>
-          <Text style={styles.muted}>
-            Exported {new Date(pending.exportedAt).toLocaleString('en-GB')} ·
-            Battery {pending.data.battery?.percentage ?? 'not set'}
-          </Text>
-          <Button
-            title="Restore this backup"
-            disabled={action.busy}
-            onPress={restore}
-          />
-          <Button
-            title="Cancel import"
-            secondary
-            onPress={() => setPending(null)}
-          />
-        </Card>
+        <Appear>
+          <Card>
+            <Text style={styles.heading}>Review backup</Text>
+            <Text style={styles.text}>
+              {pending.data.vehicle
+                ? `${pending.data.vehicle.make} ${pending.data.vehicle.model}`
+                : 'No car profile'}{' '}
+              · {pending.data.sessions.length} charging sessions
+            </Text>
+            <Text style={styles.muted}>
+              Exported {dateTime(pending.exportedAt)} · Battery{' '}
+              {pending.data.battery?.percentage ?? 'not set'}
+            </Text>
+            <Button
+              title="Restore this backup"
+              disabled={action.busy}
+              onPress={restore}
+            />
+            <Button
+              title="Cancel import"
+              secondary
+              onPress={() => setPending(null)}
+            />
+          </Card>
+        </Appear>
       )}
       <Card>
         <Text style={styles.heading}>

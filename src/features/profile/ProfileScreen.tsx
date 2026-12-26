@@ -23,33 +23,36 @@ export function ProfileScreen() {
   const [battery, setBattery] = useState('');
   const action = useAction();
   const save = () =>
-    action.run(async () => {
-      const profile = vehicleSchema.parse({
-        make,
-        model,
-        name: name || undefined,
-        capacityKwh: decimal(capacity),
-        consumption: decimal(consumption),
-      });
-      const reading =
-        !vehicle && battery.trim()
-          ? batterySchema.parse({
-              percentage: decimal(battery),
-              updatedAt: new Date().toISOString(),
-            })
-          : null;
-      await mutate(async (repo) => {
-        if (!vehicle)
-          await repo.replace({
-            vehicle: profile,
-            battery: reading,
-            preferences: null,
-            sessions: [],
-          });
-        else await repo.saveVehicle(profile);
-      });
-      router.replace('/(tabs)');
-    });
+    action.run(
+      async () => {
+        const profile = vehicleSchema.parse({
+          make,
+          model,
+          name: name || undefined,
+          capacityKwh: decimal(capacity),
+          consumption: decimal(consumption),
+        });
+        const reading =
+          !vehicle && battery.trim()
+            ? batterySchema.parse({
+                percentage: decimal(battery),
+                updatedAt: new Date().toISOString(),
+              })
+            : null;
+        await mutate(async (repo) => {
+          if (!vehicle)
+            await repo.replace({
+              vehicle: profile,
+              battery: reading,
+              preferences: null,
+              sessions: [],
+            });
+          else await repo.saveVehicle(profile);
+        });
+        router.replace('/(tabs)');
+      },
+      { confirm: true },
+    );
   return (
     <Screen
       title={vehicle ? 'Your car' : 'Make it yours'}

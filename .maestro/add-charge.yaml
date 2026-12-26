@@ -57,4 +57,4 @@ appId: com.evcompanion.app
 - tapOn:
     id: tab-insights
 - assertVisible: 12\.50 kWh
-- assertVisible: 1\.60 RON/kWh
+- assertVisible: 1\.60 RON

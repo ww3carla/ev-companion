@@ -4,6 +4,7 @@ import {
   parsePreferencesForm,
   parseTime,
   planCharge,
+  priceText,
 } from '../domain/planner';
 import { ChargingPreferences } from '../domain/models';
 
@@ -135,4 +136,13 @@ describe('planner inputs', () => {
       }),
     ).toThrow();
   });
+});
+
+test.each([
+  [130_000, '1.30'],
+  [100_000, '1.00'],
+  [75_000, '0.75'],
+  [123_456, '1.23456'],
+])('price %i is shown as %s', (stored, text) => {
+  expect(priceText(stored)).toBe(text);
 });
