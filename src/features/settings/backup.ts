@@ -12,7 +12,7 @@ export async function exportBackup(data: AppData) {
   });
   const file = new File(Paths.cache, `ev-companion-${Date.now()}.json`);
   try {
-    file.write(JSON.stringify(backup, null, 2));
+    file.writeSync(JSON.stringify(backup, null, 2));
     await Sharing.shareAsync(file.uri, {
       mimeType: 'application/json',
       UTI: 'public.json',

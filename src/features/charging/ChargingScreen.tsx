@@ -68,7 +68,7 @@ export function ChargingScreen() {
       initialNumToRender={8}
       windowSize={7}
       ListEmptyComponent={
-        loading ? null : (
+        loading ? undefined : (
           <Card>
             <Text style={styles.heading}>A fresh start</Text>
             <Text style={styles.muted}>
@@ -79,7 +79,7 @@ export function ChargingScreen() {
         )
       }
       ListFooterComponent={
-        loading ? <ActivityIndicator color={colors.accent} /> : null
+        loading ? <ActivityIndicator color={colors.accent} /> : undefined
       }
     />
   );

@@ -20,6 +20,7 @@ import {
   useAction,
 } from '../../ui/components';
 import { DateTimeField } from '../../ui/DateTimeField';
+import { haptics } from '../../ui/haptics';
 import { styles } from '../../ui/theme';
 export function SessionScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -73,10 +74,13 @@ function SessionEditor({
           text: 'Delete',
           style: 'destructive',
           onPress: () =>
-            void action.run(async () => {
-              await mutate((r) => r.deleteSession(form.id));
-              router.back();
-            }),
+            void action.run(
+              async () => {
+                await mutate((r) => r.deleteSession(form.id));
+                router.back();
+              },
+              { confirm: true },
+            ),
         },
       ],
     );
@@ -136,7 +140,10 @@ function SessionEditor({
                 key={type}
                 title={type}
                 secondary={form.locationType !== type}
-                onPress={() => setForm((v) => ({ ...v, locationType: type }))}
+                onPress={() => {
+                  haptics.selection();
+                  setForm((v) => ({ ...v, locationType: type }));
+                }}
               />
             ))}
           </View>
@@ -175,11 +182,14 @@ function SessionEditor({
             title={action.busy ? 'Saving…' : 'Save session'}
             disabled={action.busy}
             onPress={() =>
-              void action.run(async () => {
-                const session = parseSessionForm(form);
-                await mutate((r) => r.saveSession(session));
-                router.back();
-              })
+              void action.run(
+                async () => {
+                  const session = parseSessionForm(form);
+                  await mutate((r) => r.saveSession(session));
+                  router.back();
+                },
+                { confirm: true },
+              )
             }
           />
         </>

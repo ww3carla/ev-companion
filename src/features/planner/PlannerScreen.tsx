@@ -24,6 +24,7 @@ import {
   useAction,
 } from '../../ui/components';
 import { TimeField } from '../../ui/DateTimeField';
+import { Appear } from '../../ui/motion';
 import { styles } from '../../ui/theme';
 import { scheduleChargeReminder } from './reminder';
 
@@ -114,58 +115,63 @@ export function PlannerScreen() {
       />
 
       {plan ? (
-        <Card>
-          <Text style={styles.eyebrow}>
-            {plan.fits ? 'YOUR PLAN' : 'NOT ENOUGH TIME'}
-          </Text>
-          <Text style={styles.metric}>
-            {plan.fits
-              ? `Start ${clock(plan.start, now)}`
-              : `Needs ${duration(plan.durationMs)}`}
-          </Text>
-          <Text style={styles.heading}>
-            {plan.fits
-              ? `Ready ${clock(plan.end, now)} · ${money(plan.costBani)}`
-              : `Starting now, it finishes ${clock(plan.end, now)} and costs ${money(plan.costBani)}.`}
-          </Text>
-          <Text style={styles.text}>
-            {energy(plan.gridEnergyWh)} from the charger ·{' '}
-            {duration(plan.durationMs)}
-          </Text>
-          {plan.fits && plan.nowCostBani > plan.costBani && (
+        <Appear>
+          <Card>
+            <Text style={styles.eyebrow}>
+              {plan.fits ? 'YOUR PLAN' : 'NOT ENOUGH TIME'}
+            </Text>
+            <Text style={styles.metric}>
+              {plan.fits
+                ? `Start ${clock(plan.start, now)}`
+                : `Needs ${duration(plan.durationMs)}`}
+            </Text>
+            <Text style={styles.heading}>
+              {plan.fits
+                ? `Ready ${clock(plan.end, now)} · ${money(plan.costBani)}`
+                : `Starting now, it finishes ${clock(plan.end, now)} and costs ${money(plan.costBani)}.`}
+            </Text>
             <Text style={styles.text}>
-              Starting now would cost {money(plan.nowCostBani)}. You save{' '}
-              {money(plan.nowCostBani - plan.costBani)}.
+              {energy(plan.gridEnergyWh)} from the charger ·{' '}
+              {duration(plan.durationMs)}
             </Text>
-          )}
-          <Text style={styles.muted}>
-            Assumes constant power and{' '}
-            {Math.round((1 - CHARGING_EFFICIENCY) * 100)}% charging losses. Your
-            car or charger may slow down near full.
-          </Text>
-          {plan.fits && start && startsLater && (
-            <Button
-              title={`Remind me at ${start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
-              disabled={remind.busy}
-              onPress={() =>
-                void remind.run(async () => {
-                  setNotice('');
-                  await scheduleChargeReminder(
-                    start,
-                    `Plug in now to reach ${target}% by ${readyBy}.`,
-                  );
-                  setNotice('Reminder set.');
-                })
-              }
-            />
-          )}
-          <ErrorText message={remind.error} />
-          {notice ? (
-            <Text accessibilityLiveRegion="polite" style={styles.text}>
-              {notice}
+            {plan.fits && plan.nowCostBani > plan.costBani && (
+              <Text style={styles.text}>
+                Starting now would cost {money(plan.nowCostBani)}. You save{' '}
+                {money(plan.nowCostBani - plan.costBani)}.
+              </Text>
+            )}
+            <Text style={styles.muted}>
+              Assumes constant power and{' '}
+              {Math.round((1 - CHARGING_EFFICIENCY) * 100)}% charging losses.
+              Your car or charger may slow down near full.
             </Text>
-          ) : null}
-        </Card>
+            {plan.fits && start && startsLater && (
+              <Button
+                title={`Remind me at ${start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+                disabled={remind.busy}
+                onPress={() =>
+                  void remind.run(
+                    async () => {
+                      setNotice('');
+                      await scheduleChargeReminder(
+                        start,
+                        `Plug in now to reach ${target}% by ${readyBy}.`,
+                      );
+                      setNotice('Reminder set.');
+                    },
+                    { confirm: true },
+                  )
+                }
+              />
+            )}
+            <ErrorText message={remind.error} />
+            {notice ? (
+              <Text accessibilityLiveRegion="polite" style={styles.text}>
+                {notice}
+              </Text>
+            ) : null}
+          </Card>
+        </Appear>
       ) : (
         <ErrorText message={problem} />
       )}
@@ -211,14 +217,17 @@ export function PlannerScreen() {
           secondary
           disabled={save.busy}
           onPress={() =>
-            void save.run(async () => {
-              setSavedNotice('');
-              const prefs = parsePreferencesForm(tariff);
-              await mutate((r) => r.savePreferences(prefs));
-              setSavedNotice(
-                demo ? 'Saved in the demo only.' : 'Tariff saved.',
-              );
-            })
+            void save.run(
+              async () => {
+                setSavedNotice('');
+                const prefs = parsePreferencesForm(tariff);
+                await mutate((r) => r.savePreferences(prefs));
+                setSavedNotice(
+                  demo ? 'Saved in the demo only.' : 'Tariff saved.',
+                );
+              },
+              { confirm: true },
+            )
           }
         />
         <ErrorText message={save.error} />

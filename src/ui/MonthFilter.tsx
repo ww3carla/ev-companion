@@ -2,6 +2,7 @@ import { ScrollView } from 'react-native';
 import { monthLabel, recentMonths } from '../domain/calculations';
 import { useRepositoryQuery } from '../state/queries';
 import { Button } from './components';
+import { haptics } from './haptics';
 export function MonthFilter({
   value,
   onChange,
@@ -18,6 +19,10 @@ export function MonthFilter({
   const months = [...new Set([...recentMonths(), ...withSessions])]
     .sort()
     .reverse();
+  const select = (month: string) => {
+    haptics.selection();
+    onChange(month);
+  };
   return (
     <ScrollView
       horizontal
@@ -28,7 +33,7 @@ export function MonthFilter({
         <Button
           title="All time"
           secondary={value !== ''}
-          onPress={() => onChange('')}
+          onPress={() => select('')}
         />
       )}
       {months.map((m) => (
@@ -36,7 +41,7 @@ export function MonthFilter({
           key={m}
           title={monthLabel(m)}
           secondary={value !== m}
-          onPress={() => onChange(m)}
+          onPress={() => select(m)}
         />
       ))}
     </ScrollView>

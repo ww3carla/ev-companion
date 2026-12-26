@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
 import { useApp } from '../state/AppContext';
+import { haptics } from './haptics';
 import { colors, styles } from './theme';
 
 function ScreenHeader({
@@ -191,14 +192,20 @@ export function useAction() {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = async (action: () => Promise<void>) => {
+  /** `confirm` vibrates once on success; failures always do. */
+  const run = async (
+    action: () => Promise<void>,
+    { confirm = false }: { confirm?: boolean } = {},
+  ) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(null);
     try {
       await action();
+      if (confirm) haptics.success();
     } catch (e) {
+      haptics.error();
       setError(errorMessage(e));
     } finally {
       pending.current = false;

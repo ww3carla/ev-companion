@@ -11,7 +11,8 @@ import {
 } from '../../domain/calculations';
 import { Card, Screen } from '../../ui/components';
 import { MonthFilter } from '../../ui/MonthFilter';
-import { colors, styles } from '../../ui/theme';
+import { Bar } from '../../ui/motion';
+import { styles } from '../../ui/theme';
 export function InsightsScreen() {
   const [month, setMonth] = useState(monthKey(new Date()));
   const months = useMemo(() => recentMonths(6), []);
@@ -71,22 +72,7 @@ export function InsightsScreen() {
               <Text style={styles.muted}>{monthLabel(m.month)}</Text>
               <Text style={styles.text}>{money(m.costBani)}</Text>
             </View>
-            <View
-              style={{
-                height: 10,
-                backgroundColor: colors.border,
-                borderRadius: 6,
-              }}
-            >
-              <View
-                style={{
-                  height: 10,
-                  width: `${(m.costBani / max) * 100}%`,
-                  backgroundColor: colors.accent,
-                  borderRadius: 6,
-                }}
-              />
-            </View>
+            <Bar percent={(m.costBani / max) * 100} height={10} />
           </View>
         ))}
       </Card>

@@ -17,9 +17,9 @@ jest.mock('react-native-safe-area-context', () => ({
 test.each([
   ['Welcome', Welcome],
   ['Settings', SettingsScreen],
-])('%s breaks lines instead of showing "\\n"', (_name, Component) => {
+])('%s breaks lines instead of showing "\\n"', async (_name, Component) => {
   (useApp as jest.Mock).mockReturnValue({ ...demoData(), demo: false });
-  const ui = render(<Component />);
+  const ui = await render(<Component />);
   expect(ui.queryByText(/\\n/)).toBeNull();
   // The default normalizer turns line breaks into spaces.
   const exact = { normalizer: (text: string) => text };

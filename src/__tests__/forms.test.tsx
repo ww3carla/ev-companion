@@ -5,8 +5,12 @@ import { SessionScreen } from '../features/charging/SessionScreen';
 import { PlannerScreen } from '../features/planner/PlannerScreen';
 import { useApp } from '../state/AppContext';
 import { demoData } from '../data/repository';
+import { haptics } from '../ui/haptics';
 
 jest.mock('../state/AppContext', () => ({ useApp: jest.fn() }));
+jest.mock('../ui/haptics', () => ({
+  haptics: { success: jest.fn(), error: jest.fn(), selection: jest.fn() },
+}));
 jest.mock('../features/planner/reminder', () => ({
   scheduleChargeReminder: jest.fn(),
 }));
@@ -27,21 +31,21 @@ test('setup rejects missing values then saves a valid comma-decimal profile', as
     demo: false,
     mutate: (fn: (r: unknown) => Promise<void>) => fn({ replace }),
   });
-  const ui = render(<ProfileScreen />);
-  fireEvent.press(ui.getByText('Save car'));
+  const ui = await render(<ProfileScreen />);
+  await fireEvent.press(ui.getByText('Save car'));
   await waitFor(() => expect(ui.getByRole('alert')).toBeTruthy());
   expect(replace).not.toHaveBeenCalled();
-  fireEvent.changeText(ui.getByLabelText('Make'), 'Kia');
-  fireEvent.changeText(ui.getByLabelText('Model'), 'EV6');
-  fireEvent.changeText(
+  await fireEvent.changeText(ui.getByLabelText('Make'), 'Kia');
+  await fireEvent.changeText(ui.getByLabelText('Model'), 'EV6');
+  await fireEvent.changeText(
     ui.getByLabelText('Usable battery capacity (kWh)'),
     '77,4',
   );
-  fireEvent.changeText(
+  await fireEvent.changeText(
     ui.getByLabelText('Estimated consumption (kWh/100 km)'),
     '17',
   );
-  fireEvent.press(ui.getByText('Save car'));
+  await fireEvent.press(ui.getByText('Save car'));
   await waitFor(() =>
     expect(replace).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -63,14 +67,20 @@ test('failed session save retains input and can be retried, including free charg
     query: (fn: (r: unknown) => Promise<unknown>) => fn({}),
     mutate: (fn: (r: unknown) => Promise<void>) => fn({ saveSession }),
   });
-  const ui = render(<SessionScreen />);
-  fireEvent.changeText(await ui.findByLabelText('Energy added (kWh)'), '12,5');
-  fireEvent.changeText(ui.getByLabelText('Total cost (RON)'), '0');
-  fireEvent.press(ui.getByText('Save session'));
+  const ui = await render(<SessionScreen />);
+  await fireEvent.changeText(
+    await ui.findByLabelText('Energy added (kWh)'),
+    '12,5',
+  );
+  await fireEvent.changeText(ui.getByLabelText('Total cost (RON)'), '0');
+  await fireEvent.press(ui.getByText('Save session'));
   await waitFor(() => expect(ui.getByText('Storage unavailable')).toBeTruthy());
   expect(ui.getByLabelText('Energy added (kWh)').props.value).toBe('12,5');
-  fireEvent.press(ui.getByText('Save session'));
+  expect(haptics.error).toHaveBeenCalledTimes(1);
+  expect(haptics.success).not.toHaveBeenCalled();
+  await fireEvent.press(ui.getByText('Save session'));
   await waitFor(() => expect(saveSession).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(haptics.success).toHaveBeenCalledTimes(1));
   expect(saveSession).toHaveBeenLastCalledWith(
     expect.objectContaining({ energyWh: 12500, costBani: 0 }),
   );
@@ -82,18 +92,18 @@ test('planner shows a plan, explains invalid input and saves the tariff', async 
     demo: false,
     mutate: (fn: (r: unknown) => Promise<void>) => fn({ savePreferences }),
   });
-  const ui = render(<PlannerScreen />);
+  const ui = await render(<PlannerScreen />);
   // Which one depends on the clock: the default departure is 07:30.
   const planTitle = /^(YOUR PLAN|NOT ENOUGH TIME)$/;
   expect(ui.getByText(planTitle)).toBeTruthy();
-  fireEvent.changeText(ui.getByLabelText('Target battery (%)'), '10');
+  await fireEvent.changeText(ui.getByLabelText('Target battery (%)'), '10');
   expect(ui.getByRole('alert')).toBeTruthy();
   expect(ui.queryByText(planTitle)).toBeNull();
-  fireEvent.changeText(
+  await fireEvent.changeText(
     ui.getByLabelText('Off-peak price (RON/kWh, optional)'),
     '0,65',
   );
-  fireEvent.press(ui.getByText('Save tariff'));
+  await fireEvent.press(ui.getByText('Save tariff'));
   await waitFor(() =>
     expect(savePreferences).toHaveBeenCalledWith(
       expect.objectContaining({

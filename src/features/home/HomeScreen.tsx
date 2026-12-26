@@ -10,6 +10,7 @@ import {
 } from '../../domain/calculations';
 import { useRepositoryQuery } from '../../state/queries';
 import { Button, Card, Screen } from '../../ui/components';
+import { Bar } from '../../ui/motion';
 import { colors, styles } from '../../ui/theme';
 export function HomeScreen() {
   const { vehicle: v, battery } = useApp();
@@ -33,18 +34,7 @@ export function HomeScreen() {
         <Text style={[styles.metric, { fontSize: 64, color: colors.accent }]}>
           {battery ? `${battery.percentage}%` : '—'}
         </Text>
-        <View
-          style={{ height: 8, backgroundColor: colors.border, borderRadius: 8 }}
-        >
-          <View
-            style={{
-              height: 8,
-              borderRadius: 8,
-              width: `${battery?.percentage ?? 0}%`,
-              backgroundColor: colors.accent,
-            }}
-          />
-        </View>
+        <Bar percent={battery?.percentage ?? 0} />
         <Text style={styles.heading}>
           {battery
             ? `≈ ${Math.round(rangeKm(v.capacityKwh, battery.percentage, v.consumption))} km estimated range`

@@ -1,7 +1,18 @@
+import type { ComponentProps } from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useApp } from '../../src/state/AppContext';
 import { colors } from '../../src/ui/theme';
+const tabIcon = (name: ComponentProps<typeof Ionicons>['name']) =>
+  function TabIcon({ focused, size }: { focused: boolean; size: number }) {
+    return (
+      <Ionicons
+        name={name}
+        color={focused ? colors.accent : colors.muted}
+        size={size}
+      />
+    );
+  };
 export default function TabLayout() {
   const { vehicle } = useApp();
   if (!vehicle) return <Redirect href="/" />;
@@ -23,9 +34,7 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarButtonTestID: 'tab-home',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('grid-outline'),
         }}
       />
       <Tabs.Screen
@@ -33,9 +42,7 @@ export default function TabLayout() {
         options={{
           title: 'Charging',
           tabBarButtonTestID: 'tab-charging',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="flash-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('flash-outline'),
         }}
       />
       <Tabs.Screen
@@ -43,9 +50,7 @@ export default function TabLayout() {
         options={{
           title: 'Insights',
           tabBarButtonTestID: 'tab-insights',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('bar-chart-outline'),
         }}
       />
       <Tabs.Screen
@@ -53,9 +58,7 @@ export default function TabLayout() {
         options={{
           title: 'Settings',
           tabBarButtonTestID: 'tab-settings',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="options-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('options-outline'),
         }}
       />
     </Tabs>
