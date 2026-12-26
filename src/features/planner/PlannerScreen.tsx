@@ -48,7 +48,8 @@ const clock = (date: Date, now: Date) => {
 };
 const duration = (ms: number) => {
   const minutes = Math.round(ms / 60_000);
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 };
 
 export function PlannerScreen() {
