@@ -43,7 +43,13 @@ flowchart LR
 
 Screens never contain SQL, and the domain code does not depend on React. After every save, open screens run their queries again. The reasoning behind the main choices is in [docs/decisions](docs/decisions).
 
-## Run it
+## Try it
+
+<img src="docs/screenshots/demo.gif" width="240" alt="Demo: from Home to the charging plan, then monthly insights">
+
+On Android, download the signed APK from [Releases](https://github.com/ww3carla/ev-companion/releases) and choose **Explore demo**. It needs a 64-bit ARM phone, which covers most current models. Android asks you to allow installs from your browser, because the app is not on Google Play.
+
+## Run it from source
 
 You need Node 22.13+ or 24.3+ and [Expo Go](https://expo.dev/go) on a phone in the same Wi-Fi network.
 
