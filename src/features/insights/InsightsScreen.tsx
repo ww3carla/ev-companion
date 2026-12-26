@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useRepositoryQuery } from '../../state/queries';
 import {
   energy,
@@ -9,7 +10,7 @@ import {
   recentMonths,
   toSummary,
 } from '../../domain/calculations';
-import { Card, Screen } from '../../ui/components';
+import { Button, Card, Screen } from '../../ui/components';
 import { MonthFilter } from '../../ui/MonthFilter';
 import { Bar } from '../../ui/motion';
 import { styles } from '../../ui/theme';
@@ -26,6 +27,26 @@ export function InsightsScreen() {
   const totals = data?.totals ?? toSummary(0, 0, 0);
   const chart = data?.chart ?? [];
   const max = Math.max(1, ...chart.map((m) => m.costBani));
+  if (data && chart.every((m) => !m.count) && !totals.count)
+    return (
+      <Screen
+        title="A clearer picture"
+        subtitle="Small habits. Measurable costs."
+      >
+        <MonthFilter value={month} onChange={setMonth} />
+        <Card>
+          <Text style={styles.heading}>Your costs, month by month</Text>
+          <Text style={styles.muted}>
+            No charges in the last six months. Add one to see what you spend and
+            your average price per kWh.
+          </Text>
+          <Button
+            title="Add a charge"
+            onPress={() => router.push('/session')}
+          />
+        </Card>
+      </Screen>
+    );
   return (
     <Screen
       title="A clearer picture"
@@ -38,22 +59,26 @@ export function InsightsScreen() {
           patterns.
         </Text>
       )}
-      <View style={styles.row}>
+      <View style={[styles.row, { alignItems: 'stretch' }]}>
         {[
           ['Total spent', money(totals.costBani)],
           ['Energy charged', energy(totals.energyWh)],
           ['Sessions', String(totals.count)],
           [
-            'Weighted price',
-            totals.average === null
-              ? '—'
-              : `${totals.average.toFixed(2)} RON/kWh`,
+            'Average per kWh',
+            totals.average === null ? '—' : `${totals.average.toFixed(2)} RON`,
           ],
         ].map(([label, value]) => (
           <View key={label} style={{ flexGrow: 1, flexBasis: '45%' }}>
-            <Card>
+            <Card fill>
               <Text style={styles.muted}>{label}</Text>
-              <Text style={styles.metric}>{value}</Text>
+              <Text
+                style={styles.metric}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {value}
+              </Text>
             </Card>
           </View>
         ))}

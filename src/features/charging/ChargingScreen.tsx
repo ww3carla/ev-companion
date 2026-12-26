@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from 'react';
 import { ActivityIndicator, ListRenderItem, Text } from 'react-native';
 import { router } from 'expo-router';
-import { energy, money, monthKey } from '../../domain/calculations';
+import { dateTime, energy, money, monthKey } from '../../domain/calculations';
 import { ChargingSession } from '../../domain/models';
 import { useSessionPages } from '../../state/queries';
 import { Button, Card, ErrorText, ListScreen } from '../../ui/components';
@@ -20,9 +20,7 @@ const SessionRow = memo(function SessionRow({
       <Text style={styles.heading}>
         {s.locationName || `${s.locationType} charging`}
       </Text>
-      <Text style={styles.muted}>
-        {new Date(s.date).toLocaleString('en-GB')}
-      </Text>
+      <Text style={styles.muted}>{dateTime(s.date)}</Text>
       <Text style={styles.text}>
         {energy(s.energyWh)} · {money(s.costBani)}
       </Text>

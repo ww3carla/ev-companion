@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import {
+  dateTime,
   energy,
   money,
   monthKey,
@@ -42,7 +43,7 @@ export function HomeScreen() {
         </Text>
         <Text style={styles.muted}>
           {battery
-            ? `Manually updated ${new Date(battery.updatedAt).toLocaleString('en-GB')}`
+            ? `Manually updated ${dateTime(battery.updatedAt)}`
             : 'One quick update to see your estimated range.'}
         </Text>
         <Button
@@ -87,9 +88,7 @@ export function HomeScreen() {
           <Text style={styles.text}>
             {last.locationName || last.locationType}
           </Text>
-          <Text style={styles.muted}>
-            {new Date(last.date).toLocaleString('en-GB')}
-          </Text>
+          <Text style={styles.muted}>{dateTime(last.date)}</Text>
           <Text style={styles.heading}>
             {energy(last.energyWh)} · {money(last.costBani)}
           </Text>

@@ -9,7 +9,7 @@ import {
   parseLocalDate,
   parseSessionForm,
 } from '../../domain/sessionForm';
-import { energy, money } from '../../domain/calculations';
+import { dateTime, energy, money } from '../../domain/calculations';
 import {
   Button,
   Card,
@@ -107,9 +107,7 @@ function SessionEditor({
             <Text style={styles.heading}>
               {saved.locationName || 'Charging session'}
             </Text>
-            <Text style={styles.text}>
-              {new Date(saved.date).toLocaleString('en-GB')}
-            </Text>
+            <Text style={styles.text}>{dateTime(saved.date)}</Text>
             <Text style={styles.metric}>{money(saved.costBani)}</Text>
             <Text style={styles.text}>{energy(saved.energyWh)}</Text>
             <Text style={styles.muted}>

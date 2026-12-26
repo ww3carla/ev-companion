@@ -37,7 +37,8 @@ function ScreenHeader({
               styles.eyebrow,
               {
                 backgroundColor: colors.elevated,
-                padding: 8,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
                 borderRadius: 8,
               },
             ]}
@@ -110,8 +111,15 @@ export function ListScreen<T>({
     </SafeAreaView>
   );
 }
-export function Card({ children }: { children: React.ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+export function Card({
+  children,
+  fill = false,
+}: {
+  children: React.ReactNode;
+  /** Grow to the height of the tallest card in the row. */
+  fill?: boolean;
+}) {
+  return <View style={[styles.card, fill && { flexGrow: 1 }]}>{children}</View>;
 }
 export function Button({
   title,

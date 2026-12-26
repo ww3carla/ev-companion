@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../state/AppContext';
+import { dateTime } from '../../domain/calculations';
 import { Backup, emptyData } from '../../domain/models';
 import {
   Button,
@@ -121,8 +122,8 @@ export function SettingsScreen() {
               · {pending.data.sessions.length} charging sessions
             </Text>
             <Text style={styles.muted}>
-              Exported {new Date(pending.exportedAt).toLocaleString('en-GB')} ·
-              Battery {pending.data.battery?.percentage ?? 'not set'}
+              Exported {dateTime(pending.exportedAt)} · Battery{' '}
+              {pending.data.battery?.percentage ?? 'not set'}
             </Text>
             <Button
               title="Restore this backup"

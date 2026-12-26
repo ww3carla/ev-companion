@@ -166,10 +166,18 @@ export function demoData(now = new Date()): AppData {
     preferences: demoPreferences,
     sessions: Array.from({ length: 18 }, (_, i) => ({
       id: `demo-${i}`,
+      // Never in the future, even early on the first day of a month.
       date: new Date(
-        now.getFullYear(),
-        now.getMonth() - Math.floor(i / 3),
-        Math.max(1, Math.min(now.getDate() - 1, 5 + (i % 3) * 8)),
+        Math.min(
+          now.getTime(),
+          new Date(
+            now.getFullYear(),
+            now.getMonth() - Math.floor(i / 3),
+            Math.max(1, Math.min(now.getDate() - 1, 5 + (i % 3) * 8)),
+            [22, 18, 9][i % 3],
+            [15, 40, 5][i % 3],
+          ).getTime(),
+        ),
       ).toISOString(),
       locationType: locations[i % 3]![0],
       locationName: locations[i % 3]![1],
