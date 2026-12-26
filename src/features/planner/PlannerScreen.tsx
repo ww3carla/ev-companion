@@ -172,8 +172,16 @@ export function PlannerScreen() {
             ) : null}
           </Card>
         </Appear>
-      ) : (
+      ) : tariff.standardPrice.trim() ? (
         <ErrorText message={problem} />
+      ) : (
+        <Card>
+          <Text style={styles.heading}>Add your electricity price</Text>
+          <Text style={styles.muted}>
+            Enter the standard price from your bill below. Your cheapest
+            charging time will appear here.
+          </Text>
+        </Card>
       )}
 
       <Card>

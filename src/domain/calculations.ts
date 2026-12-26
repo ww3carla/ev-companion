@@ -25,7 +25,7 @@ export const estimateCharge = (
   const kwh = (capacity * (target - current)) / 100;
   return { kwh, cost: kwh * tariff };
 };
-/** Local date and time without seconds, for example 26 Dec 2026, 13:47. */
+/** Local date and time without seconds. The separator depends on the system. */
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', {
     dateStyle: 'medium',

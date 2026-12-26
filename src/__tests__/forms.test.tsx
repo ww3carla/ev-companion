@@ -33,7 +33,11 @@ test('setup rejects missing values then saves a valid comma-decimal profile', as
   });
   const ui = await render(<ProfileScreen />);
   await fireEvent.press(ui.getByText('Save car'));
-  await waitFor(() => expect(ui.getByRole('alert')).toBeTruthy());
+  await waitFor(() =>
+    expect(ui.getByRole('alert')).toHaveTextContent(
+      'Make is required.\nModel is required.\nUsable battery capacity: enter a number.\nEstimated consumption: enter a number.',
+    ),
+  );
   expect(replace).not.toHaveBeenCalled();
   await fireEvent.changeText(ui.getByLabelText('Make'), 'Kia');
   await fireEvent.changeText(ui.getByLabelText('Model'), 'EV6');
@@ -111,4 +115,12 @@ test('planner shows a plan, explains invalid input and saves the tariff', async 
       }),
     ),
   );
+});
+test('planner asks for a price first instead of showing an error', async () => {
+  mockedApp.mockReturnValue({ ...demoData(), preferences: null, demo: false });
+  const ui = await render(<PlannerScreen />);
+  expect(ui.getByText('Add your electricity price')).toBeTruthy();
+  expect(ui.queryByRole('alert')).toBeNull();
+  await fireEvent.press(ui.getByText('Save tariff'));
+  expect(await ui.findByText('Standard price: enter a number.')).toBeTruthy();
 });

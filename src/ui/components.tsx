@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
+import { validationMessage } from '../domain/validation';
 import { useApp } from '../state/AppContext';
 import { haptics } from './haptics';
 import { colors, styles } from './theme';
@@ -190,9 +191,7 @@ export function Loading() {
 }
 export const errorMessage = (e: unknown) =>
   e instanceof ZodError
-    ? e.issues
-        .map((i) => `${i.path.join('.') || 'Data'}: ${i.message}`)
-        .join('\n')
+    ? validationMessage(e)
     : e instanceof Error
       ? e.message
       : 'Something went wrong. Please retry.';
